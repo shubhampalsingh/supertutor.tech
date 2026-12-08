@@ -3,7 +3,7 @@
 import { use, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Check, ChevronLeft, FileText, Flag, Trash2, Upload } from "lucide-react";
+import { ArrowRight, Check, ChevronLeft, FileText, Flag, Trash2, Upload, Workflow } from "lucide-react";
 
 type Topic = {
   id: string;
@@ -123,9 +123,14 @@ export default function PlanPage({ params }: { params: Promise<{ id: string }> }
   return (
     <div>
       <div className="border-b border-line pt-8 pb-6">
-        <Link href="/plan" className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-ink">
-          <ChevronLeft className="h-4 w-4" /> Study plans
-        </Link>
+        <div className="flex items-center justify-between gap-4">
+          <Link href="/plan" className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-ink">
+            <ChevronLeft className="h-4 w-4" /> Study plans
+          </Link>
+          <Link href={`/plan/${id}/trace`} className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-ink">
+            <Workflow className="h-4 w-4" /> Agent activity
+          </Link>
+        </div>
         <h1 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">{plan.goal}</h1>
         <p className="mt-2 max-w-3xl text-slate-600">{plan.summary}</p>
         <dl className="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-sm">

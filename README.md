@@ -66,6 +66,16 @@ Learning loop: goal → plan → upload materials → lesson (cites sources) →
 
 Learners control their data: plans and materials can be deleted from the plan page (deletes cascade to topics and indexed passages). All plan routes check ownership by user id.
 
+## Agent activity (trace)
+
+Every agent step in the learning loop is recorded in the `AgentTrace` table: which agent ran, what it received, what it produced and how long it took. Open **Agent activity** on a plan (`/plan/[id]/trace`) to see each workflow run (create plan, upload material, lesson, re-explanation, quiz, grade) step by step. Recording lives in `src/lib/agents/trace.ts`; a failed trace write never breaks the request.
+
+After pulling this change, run `npx prisma db push` once against each database (local and production) to create the table.
+
+## Evaluation
+
+`npm run eval` evaluates the retrieval agent on the SciQ dataset and the progress agent's mastery decisions with a seeded learner simulation, using the app's own agent code. `npm run eval -- --llm 100` adds a grounded-answering test that needs an API key. Method, dataset split and metrics are in [`eval/README.md`](eval/README.md); results in [`eval/results/`](eval/results/).
+
 ## Notes
 
 - Guests are rate-limited via a signed cookie; signed-in users via the `UsageDay` table. Tune limits in `src/lib/limits.ts`.

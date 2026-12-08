@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { consumeUserUsage } from "@/lib/limits";
 import { ALLOWED_TYPES, MAX_UPLOAD_BYTES, extractPdfPages, indexMaterial } from "@/lib/agents/retrieval";
+import { Tracer } from "@/lib/agents/trace";
 import { getOwnedPlan, limitResponse, notFound, requireUserId, unauthorized } from "@/lib/plans";
 
 export const dynamic = "force-dynamic";
@@ -34,17 +35,39 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   }
   if (!(await consumeUserUsage(userId, "uploads"))) return limitResponse("upload");
 
+  const tracer = new Tracer("upload_material", id);
+  tracer.record(
+    "Study Material Retrieval",
+    "Validate file",
+    { file: name, mimeType: file.type || "(none)", bytes: file.size },
+    { accepted: true, kind: isPdf ? "pdf" : "text", checks: ["size 1 B to 10 MB", "allowed type or extension", ...(isPdf ? ["%PDF signature"] : [])] }
+  );
   try {
-    const pages = isPdf ? await extractPdfPages(bytes) : [new TextDecoder().decode(bytes)];
-    const material = await indexMaterial({
-      userId,
-      planId: id,
-      title: name.replace(/\.(pdf|txt|md|markdown)$/i, ""),
-      kind: isPdf ? "pdf" : "text",
-      pages,
-    });
+    const pages = await tracer.run(
+      "Study Material Retrieval",
+      "Extract text",
+      { file: name, kind: isPdf ? "pdf" : "text" },
+      async () => (isPdf ? await extractPdfPages(bytes) : [new TextDecoder().decode(bytes)]),
+      (p) => ({ pages: p.length, chars: p.reduce((n, t) => n + t.length, 0), firstPage: p[0]?.slice(0, 400) ?? "" })
+    );
+    const material = await tracer.run(
+      "Study Material Retrieval",
+      "Clean, chunk and index for full-text search",
+      { pages: pages.length, chunkChars: 1200, overlapChars: 200 },
+      () =>
+        indexMaterial({
+          userId,
+          planId: id,
+          title: name.replace(/\.(pdf|txt|md|markdown)$/i, ""),
+          kind: isPdf ? "pdf" : "text",
+          pages,
+        }),
+      (m) => ({ materialId: m.id, title: m.title, indexedChars: m.chars })
+    );
+    await tracer.flush();
     return Response.json({ material });
   } catch (e) {
+    await tracer.flush();
     const msg = e instanceof Error && e.message.startsWith("No readable") ? e.message : "Couldn't read that file. If it's a scanned PDF, try a text-based copy.";
     return Response.json({ error: msg }, { status: 400 });
   }

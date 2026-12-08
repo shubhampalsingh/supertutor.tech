@@ -180,6 +180,7 @@ model LearningPlan {
   user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   topics    PlanTopic[]
   materials Material[]
+  traces    AgentTrace[]
 
   @@index([userId, updatedAt])
 }
@@ -243,4 +244,26 @@ model LearnerFeedback {
   createdAt DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// One row per agent step, so a whole workflow run can be inspected:
+// which agent ran, what it received, what it produced and how long it took.
+model AgentTrace {
+  id         String   @id @default(cuid())
+  planId     String
+  topicId    String?
+  runId      String // groups the steps of one request
+  workflow   String // create_plan | upload_material | lesson | reteach | followup | quiz | grade
+  seq        Int
+  agent      String
+  action     String
+  input      Json
+  output     Json
+  durationMs Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  plan LearningPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@index([planId, createdAt])
+  @@index([runId, seq])
 }

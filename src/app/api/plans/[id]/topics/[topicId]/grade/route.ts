@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { gradeQuiz, type TopicQuestion } from "@/lib/agents/assessment";
 import { applyAssessment, chooseNextStep } from "@/lib/agents/progress";
 import { bumpActivity } from "@/lib/limits";
+import { Tracer } from "@/lib/agents/trace";
 import { getOwnedPlan, notFound, requireUserId, strings, toTopicState, unauthorized } from "@/lib/plans";
 
 export const dynamic = "force-dynamic";
@@ -38,10 +39,19 @@ export async function POST(req: NextRequest, { params }: Ctx) {
   if (quiz.attempts.length > 0) return Response.json({ error: "This quiz was already submitted." }, { status: 409 });
 
   const stored = quiz.questions as unknown as Stored;
-  const grade = gradeQuiz(stored.items, parsed.data.answers);
-  const outcome = applyAssessment(
-    { mastery: topic.mastery, attempts: topic.attempts, weakConcepts: strings(topic.weakConcepts) },
-    grade
+  const tracer = new Tracer("grade", id, topicId);
+  const grade = await tracer.run(
+    "Assessment",
+    "Score answers against the key (application code, no LLM)",
+    { answers: parsed.data.answers, key: stored.items.map((q) => ({ answerIndex: q.answerIndex, concept: q.concept })) },
+    () => gradeQuiz(stored.items, parsed.data.answers)
+  );
+  const before = { mastery: topic.mastery, attempts: topic.attempts, weakConcepts: strings(topic.weakConcepts) };
+  const outcome = await tracer.run(
+    "Progress and Revision",
+    "Update mastery, weak concepts and revision date",
+    { before, accuracy: grade.accuracy, missedConcepts: grade.missedConcepts, rule: "mastery = blend of previous estimate and new accuracy; pass at 0.75 and accuracy >= 0.6" },
+    () => applyAssessment(before, grade)
   );
 
   await prisma.$transaction([
@@ -69,6 +79,15 @@ export async function POST(req: NextRequest, { params }: Ctx) {
       : toTopicState(t)
   );
 
+  const nextStep = chooseNextStep(updatedTopics);
+  tracer.record(
+    "Orchestrator",
+    "Choose next step",
+    { decision: outcome.decision, topics: updatedTopics.map((t) => ({ title: t.title, status: t.status, mastery: t.mastery })) },
+    nextStep
+  );
+  await tracer.flush();
+
   return Response.json({
     score: grade.score,
     total: grade.total,
@@ -81,6 +100,6 @@ export async function POST(req: NextRequest, { params }: Ctx) {
       source: q.sourceRef ? { ref: q.sourceRef, ...stored.sources[q.sourceRef] } : null,
     })),
     outcome: { ...outcome, nextReviewAt: outcome.nextReviewAt.toISOString() },
-    nextStep: chooseNextStep(updatedTopics),
+    nextStep,
   });
 }

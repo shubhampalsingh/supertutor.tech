@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { generateTopicQuiz } from "@/lib/agents/assessment";
 import { AgentRefusal } from "@/lib/agents/llm";
 import { retrievePassages } from "@/lib/agents/retrieval";
+import { Tracer } from "@/lib/agents/trace";
 import { consumeUserUsage } from "@/lib/limits";
 import { getOwnedPlan, limitResponse, notFound, requireUserId, strings, unauthorized } from "@/lib/plans";
 
@@ -32,24 +33,35 @@ export async function POST(req: NextRequest, { params }: Ctx) {
   if (!plan || !topic) return notFound("Topic");
   if (!(await consumeUserUsage(userId, "quizzes"))) return limitResponse("quiz");
 
+  const tracer = new Tracer("quiz", id, topicId);
   const weakConcepts = strings(topic.weakConcepts);
-  const passages = await retrievePassages({
-    userId,
-    planId: id,
-    query: [topic.title, ...strings(topic.objectives), ...weakConcepts].join(" "),
-  });
   // Harder questions once the learner is doing well on this topic.
   const difficulty = topic.mastery >= 0.75 ? "hard" : topic.mastery >= 0.4 ? "medium" : "easy";
+  tracer.record(
+    "Orchestrator",
+    "Route request to assessment workflow",
+    { request: "POST quiz", topic: topic.title, mastery: topic.mastery, count: parsed.data.count },
+    { workflow: "quiz", difficulty, rule: "mastery >= 0.75 hard, >= 0.4 medium, else easy", route: ["Study Material Retrieval", "Assessment", "Quality and Safety"] }
+  );
+  const query = [topic.title, ...strings(topic.objectives), ...weakConcepts].join(" ");
+  const passages = await tracer.run(
+    "Study Material Retrieval",
+    "Retrieve passages to ground the questions",
+    { query },
+    () => retrievePassages({ userId, planId: id, query }),
+    (ps) => ps.map((p) => ({ ref: p.ref, title: p.title, page: p.page, snippet: p.content.slice(0, 240) }))
+  );
 
   try {
-    const questions = await generateTopicQuiz({
+    const { questions, checks } = await tracer.run("Assessment", "Write topic quiz (structured JSON output)", { topic: topic.title, objectives: strings(topic.objectives), weakConcepts, difficulty, count: parsed.data.count, passages: passages.map((p) => p.ref) }, () => generateTopicQuiz({
       goal: plan.goal,
       level: plan.level,
       topic: { title: topic.title, objectives: strings(topic.objectives), weakConcepts },
       passages,
       count: parsed.data.count,
       difficulty,
-    });
+    }), (r) => ({ questions: r.questions }));
+    tracer.record("Quality and Safety", "Validate quiz structure and citations", { generated: checks.generated }, checks);
     if (questions.length === 0) throw new Error("no questions");
     const sources = Object.fromEntries(
       passages.map((p) => [p.ref, { title: p.title, page: p.page, snippet: p.content.slice(0, 400) }])
@@ -63,12 +75,15 @@ export async function POST(req: NextRequest, { params }: Ctx) {
         questions: { items: questions, sources },
       },
     });
+    tracer.record("Orchestrator", "Store answer key on server, send questions only", { quizId: quiz.id }, { sentToLearner: questions.map((q) => ({ question: q.question, options: q.options })) });
+    await tracer.flush();
     return Response.json({
       quizId: quiz.id,
       difficulty,
       questions: questions.map((q) => ({ question: q.question, options: q.options })),
     });
   } catch (e) {
+    await tracer.flush();
     if (e instanceof AgentRefusal) return Response.json({ error: "I couldn't write a quiz for this topic." }, { status: 400 });
     console.error("topic quiz failed", e);
     return Response.json({ error: "Quiz generation failed. Please try again." }, { status: 502 });

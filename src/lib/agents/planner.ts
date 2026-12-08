@@ -1,10 +1,11 @@
 /**
- * Learner Profiling + Learning Planner agents.
+ * Learning Planner agent (works from the Learner Profiling agent's profile).
  * Turns a goal, stated level, time budget and deadline into an ordered roadmap.
  * The profile uses only what the learner told us (and their materials), so the
  * planner never assumes knowledge the learner did not state.
  */
 import { jsonCall } from "./llm";
+import type { LearnerProfile } from "./profiling";
 
 export type PlannedTopic = {
   title: string;
@@ -42,18 +43,9 @@ const planSchema = {
   additionalProperties: false,
 } as const;
 
-export async function buildPlan(input: {
-  goal: string;
-  level: string;
-  hoursPerWeek: number;
-  targetDate: Date | null;
-  style: string;
-  syllabus?: string;
-}): Promise<Plan> {
-  const weeks = input.targetDate
-    ? Math.max(1, Math.round((input.targetDate.getTime() - Date.now()) / (7 * 86_400_000)))
-    : null;
-  const budget = weeks ? `${weeks} weeks × ${input.hoursPerWeek} h/week ≈ ${weeks * input.hoursPerWeek} hours` : `${input.hoursPerWeek} h/week, no fixed deadline`;
+export async function buildPlan(profile: LearnerProfile, syllabus?: string): Promise<Plan> {
+  const input = { ...profile, syllabus };
+  const budget = profile.budget;
 
   const plan = await jsonCall<Plan>({
     effort: "medium",
