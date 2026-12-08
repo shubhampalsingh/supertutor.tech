@@ -4,6 +4,8 @@ import { prisma } from "@/lib/prisma";
 import { buildPlan } from "@/lib/agents/planner";
 import { AgentRefusal } from "@/lib/agents/llm";
 import { chooseNextStep } from "@/lib/agents/progress";
+import { buildProfile } from "@/lib/agents/profiling";
+import { Tracer } from "@/lib/agents/trace";
 import { bumpActivity, consumeUserUsage } from "@/lib/limits";
 import { limitResponse, requireUserId, toTopicState, unauthorized } from "@/lib/plans";
 
@@ -55,8 +57,19 @@ export async function POST(req: NextRequest) {
   }
   if (!(await consumeUserUsage(userId, "plans"))) return limitResponse("plan");
 
+  const tracer = new Tracer("create_plan", null);
+  tracer.record("Orchestrator", "Receive goal and choose workflow", { request: "POST /api/plans", ...input, syllabus: input.syllabus ? `${input.syllabus.length} chars` : null }, {
+    workflow: "create_plan",
+    route: ["Learner Profiling", "Learning Planner", "Orchestrator"],
+  });
+
   try {
-    const plan = await buildPlan({ ...input, targetDate });
+    const profile = await tracer.run("Learner Profiling", "Build profile from stated goal, level, time and deadline", { ...input, targetDate }, () =>
+      buildProfile({ ...input, targetDate })
+    );
+    const plan = await tracer.run("Learning Planner", "Break goal into ordered topics and milestones", { profile, syllabus: input.syllabus ?? null }, () =>
+      buildPlan(profile, input.syllabus)
+    );
     const saved = await prisma.learningPlan.create({
       data: {
         userId,
@@ -77,7 +90,16 @@ export async function POST(req: NextRequest) {
           })),
         },
       },
+      include: { topics: { orderBy: { order: "asc" } } },
     });
+    tracer.setPlan(saved.id);
+    tracer.record(
+      "Orchestrator",
+      "Save plan and choose first step",
+      { topics: saved.topics.map((t) => ({ order: t.order, title: t.title, status: t.status })) },
+      chooseNextStep(saved.topics.map(toTopicState))
+    );
+    await tracer.flush();
     await bumpActivity(userId, 10).catch(() => {});
     return Response.json({ id: saved.id });
   } catch (e) {

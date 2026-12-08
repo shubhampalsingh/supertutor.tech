@@ -48,7 +48,7 @@ export async function generateTopicQuiz(opts: {
   passages: Passage[];
   count: number;
   difficulty: "easy" | "medium" | "hard";
-}): Promise<TopicQuestion[]> {
+}): Promise<{ questions: TopicQuestion[]; checks: QuizChecks }> {
   const out = await jsonCall<{ questions: TopicQuestion[] }>({
     effort: "medium",
     system:
@@ -67,11 +67,32 @@ export async function generateTopicQuiz(opts: {
     schema,
   });
   const refs = new Set(opts.passages.map((p) => p.ref));
-  return out.questions
-    .filter((q) => q.options.length === 4 && q.answerIndex >= 0 && q.answerIndex < 4)
-    .slice(0, opts.count)
-    .map((q) => ({ ...q, sourceRef: refs.has(q.sourceRef) ? q.sourceRef : "" }));
+  const wellFormed = out.questions.filter((q) => q.options.length === 4 && q.answerIndex >= 0 && q.answerIndex < 4);
+  const kept = wellFormed.slice(0, opts.count);
+  const invalidCitations = kept.filter((q) => q.sourceRef && !refs.has(q.sourceRef)).map((q) => q.sourceRef);
+  const questions = kept.map((q) => ({ ...q, sourceRef: refs.has(q.sourceRef) ? q.sourceRef : "" }));
+  return {
+    questions,
+    checks: {
+      generated: out.questions.length,
+      malformedRemoved: out.questions.length - wellFormed.length,
+      kept: questions.length,
+      invalidCitationsRemoved: invalidCitations,
+      grounded: questions.filter((q) => q.sourceRef).length,
+      answerPositions: questions.map((q) => q.answerIndex),
+    },
+  };
 }
+
+/** What the Quality and Safety checks did to the generated quiz. */
+export type QuizChecks = {
+  generated: number;
+  malformedRemoved: number;
+  kept: number;
+  invalidCitationsRemoved: string[];
+  grounded: number;
+  answerPositions: number[];
+};
 
 export type Grade = {
   score: number;

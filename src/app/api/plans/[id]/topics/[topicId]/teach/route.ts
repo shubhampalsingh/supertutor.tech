@@ -4,6 +4,8 @@ import { prisma } from "@/lib/prisma";
 import { streamText } from "@/lib/agents/llm";
 import { retrievePassages } from "@/lib/agents/retrieval";
 import { teachingSystem } from "@/lib/agents/teaching";
+import { checkGrounding } from "@/lib/agents/quality";
+import { Tracer } from "@/lib/agents/trace";
 import { bumpActivity, consumeUserUsage } from "@/lib/limits";
 import { getOwnedPlan, limitResponse, notFound, requireUserId, strings, unauthorized } from "@/lib/plans";
 
@@ -40,13 +42,23 @@ export async function POST(req: NextRequest, { params }: Ctx) {
   if (!plan || !topic) return notFound("Topic");
   if (!(await consumeUserUsage(userId, "chatMessages"))) return limitResponse("tutor message");
 
+  const tracer = new Tracer(mode, id, topicId);
   const weakConcepts = strings(topic.weakConcepts);
+  tracer.record(
+    "Orchestrator",
+    "Route request to teaching workflow",
+    { request: `POST teach (mode: ${mode})`, topic: topic.title, status: topic.status, mastery: topic.mastery, weakConcepts },
+    { workflow: mode, route: ["Study Material Retrieval", "Teaching", "Quality and Safety"] }
+  );
   const lastQuestion = mode === "followup" ? messages.at(-1)!.content : "";
-  const passages = await retrievePassages({
-    userId,
-    planId: id,
-    query: [topic.title, ...strings(topic.objectives), ...weakConcepts, lastQuestion].join(" "),
-  });
+  const query = [topic.title, ...strings(topic.objectives), ...weakConcepts, lastQuestion].join(" ");
+  const passages = await tracer.run(
+    "Study Material Retrieval",
+    "Retrieve relevant passages (Postgres full-text search)",
+    { query },
+    () => retrievePassages({ userId, planId: id, query }),
+    (ps) => ps.map((p) => ({ ref: p.ref, title: p.title, page: p.page, snippet: p.content.slice(0, 240) }))
+  );
 
   const system = teachingSystem({
     goal: plan.goal,
@@ -76,11 +88,23 @@ export async function POST(req: NextRequest, { params }: Ctx) {
     snippet: p.content.slice(0, 280),
   }));
 
+  const startedAt = performance.now();
   return streamText({
     system,
     messages: apiMessages,
     effort: mode === "followup" ? "low" : "medium",
     headers: { "x-sources": Buffer.from(JSON.stringify(sources)).toString("base64url") },
-    onDone: () => bumpActivity(userId, 5),
+    onDone: async (full) => {
+      tracer.record(
+        "Teaching",
+        mode === "reteach" ? "Re-explain the topic a different way" : mode === "followup" ? "Answer follow-up question" : "Deliver lesson",
+        { mode, level: plan.level, style: plan.style, objectives: strings(topic.objectives), passages: passages.map((p) => p.ref), question: lastQuestion || null, systemPromptChars: system.length },
+        { lesson: full, chars: full.length },
+        performance.now() - startedAt
+      );
+      tracer.record("Quality and Safety", "Check citations against retrieved passages", { passages: passages.map((p) => p.ref) }, checkGrounding(full, passages));
+      await tracer.flush();
+      await bumpActivity(userId, 5);
+    },
   });
 }
