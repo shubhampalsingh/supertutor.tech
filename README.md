@@ -100,6 +100,8 @@ Everything runs as Next.js route handlers. The LLM does language work; applicati
 | Progress and Revision | `applyAssessment()` / `nextReviewDate()` in `src/lib/agents/progress.ts` |
 | Quality and Safety | grounding rules in `teaching.ts`, citation checks in `assessment.ts`, learner error reports via `api/feedback` |
 
+Your files on Tutor, Solve, Practice and Flashcards: signed-in learners can upload files to a personal library (`/api/materials`, same validate, extract and index pipeline) and tick up to 5 on each page. Tutor grounds answers in passages matching the message, Solve uses them for the course's methods and notation, Practice and Flashcards write questions and cards from them (small files are sent whole, larger ones as best matches plus an even spread). Each run is traced against the user and shown at `/activity`. Plan retrieval only uses that plan's own materials.
+
 Syllabus upload: the New plan form also takes up to 5 syllabus, module outcome or lecture note files. Each file is read on its own (`POST /api/materials/extract`, nothing stored), the planner builds topics from the text and tags each topic with the sources it used, and the files are then indexed as the plan's materials so lessons and quizzes cite them. Pasting text still works.
 
 Learning loop: goal → plan → upload materials → lesson (cites sources) → topic quiz → grade → update mastery/weak concepts/review date → next step (advance, re-explain, or revise).

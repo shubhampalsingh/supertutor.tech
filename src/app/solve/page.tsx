@@ -14,6 +14,7 @@ export default function SolvePage() {
       <div className="pt-6">
         <Chat
           mode="solve"
+          filesPurpose="The solver uses your course files for the methods, notation and definitions your course teaches."
           allowSubjects={false}
           greeting={"Attach a photo of a maths, science or language problem, or type it below."}
           placeholder="Attach a photo, or type the problem"

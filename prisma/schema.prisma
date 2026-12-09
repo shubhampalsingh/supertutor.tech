@@ -28,6 +28,7 @@ model User {
   plans     LearningPlan[]
   materials Material[]
   feedback  LearnerFeedback[]
+  traces    AgentTrace[]
 }
 
 model Account {
@@ -250,10 +251,11 @@ model LearnerFeedback {
 // which agent ran, what it received, what it produced and how long it took.
 model AgentTrace {
   id         String   @id @default(cuid())
-  planId     String
+  planId     String? // null for runs outside a plan (tutor, solve, practice, flashcards)
+  userId     String? // owner of a run outside a plan
   topicId    String?
   runId      String // groups the steps of one request
-  workflow   String // create_plan | upload_material | lesson | reteach | followup | quiz | grade
+  workflow   String // create_plan | upload_material | lesson | reteach | followup | quiz | grade | tutor | solve | practice | flashcards | upload_file
   seq        Int
   agent      String
   action     String
@@ -262,8 +264,10 @@ model AgentTrace {
   durationMs Int      @default(0)
   createdAt  DateTime @default(now())
 
-  plan LearningPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  plan LearningPlan? @relation(fields: [planId], references: [id], onDelete: Cascade)
+  user User?         @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([planId, createdAt])
+  @@index([userId, createdAt])
   @@index([runId, seq])
 }

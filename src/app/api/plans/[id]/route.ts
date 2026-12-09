@@ -14,7 +14,7 @@ export async function GET(_req: NextRequest, { params }: Ctx) {
   const plan = await getOwnedPlan(userId, id);
   if (!plan) return notFound();
   const materials = await prisma.material.findMany({
-    where: { userId, OR: [{ planId: id }, { planId: null }] },
+    where: { userId, planId: id },
     orderBy: { createdAt: "desc" },
     select: { id: true, title: true, kind: true, chars: true, createdAt: true, planId: true },
   });

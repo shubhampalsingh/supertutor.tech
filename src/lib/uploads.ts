@@ -16,6 +16,9 @@ export const SUPPORTED_LABEL = "PDF, Word (.docx), TXT or MD";
 export const MAX_DOC_CHARS = 150_000;
 export const MAX_PLAN_DOCS = 5;
 
+/** Tutor, Solve, Practice and Flashcards: most of the learner's files used at once. */
+export const MAX_SELECTED_FILES = 5;
+
 const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
 export function detectKind(name: string, mime: string): FileKind | null {

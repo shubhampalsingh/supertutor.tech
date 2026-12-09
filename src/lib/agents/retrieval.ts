@@ -95,7 +95,7 @@ export async function retrievePassages(opts: {
     FROM "MaterialChunk" c
     JOIN "Material" m ON m.id = c."materialId"
     WHERE m."userId" = ${opts.userId}
-      AND (m."planId" = ${opts.planId} OR m."planId" IS NULL)
+      AND m."planId" = ${opts.planId}
       AND to_tsvector('english', c.content) @@ websearch_to_tsquery('english', ${terms})
     ORDER BY ts_rank(to_tsvector('english', c.content), websearch_to_tsquery('english', ${terms})) DESC
     LIMIT ${limit}`;

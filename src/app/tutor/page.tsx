@@ -14,6 +14,7 @@ export default function TutorPage() {
       <div className="pt-6">
         <Chat
           mode="tutor"
+          filesPurpose="The tutor answers from your syllabus, notes or slides and cites the passages it uses."
           greeting={"Tell me what you're studying and your level, and we'll work through it together."}
           placeholder="For example: help me understand how recursion works"
         />
