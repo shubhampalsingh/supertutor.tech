@@ -39,6 +39,7 @@
     font-family: var(--font-body);
     -webkit-font-smoothing: antialiased;
     font-feature-settings: "cv11", "ss01";
+    overflow-x: clip; /* full-bleed bands on the landing page use 100vw */
   }
 
   h1, h2, h3, .display {
@@ -253,6 +254,24 @@
   transition: width 500ms var(--ease-out-quart);
 }
 
+/* Landing hero: the copy enters once, then the sample quiz answer is marked. */
+.hero-enter { animation: rise 520ms var(--ease-out-quart) both; }
+@keyframes hero-pick {
+  to { border-color: var(--color-success); background: color-mix(in srgb, var(--color-success) 5%, white); }
+}
+@keyframes hero-pick-letter {
+  to { border-color: var(--color-success); background: var(--color-success); }
+}
+@keyframes hero-fade-out { to { opacity: 0; } }
+@keyframes hero-dim { to { opacity: 0.6; } }
+.hero-pick { animation: hero-pick 260ms var(--ease-out-quart) 1100ms both, answer-correct 320ms var(--ease-out-quart) 1100ms; }
+.hero-pick-letter { animation: hero-pick-letter 200ms var(--ease-out-quart) 1100ms both; }
+.hero-letter { animation: hero-fade-out 120ms linear 1100ms both; }
+.hero-check { stroke-dasharray: 24; }
+.hero-check path, .hero-check polyline { stroke-dasharray: 24; animation: draw 320ms var(--ease-out-quart) 1200ms both; }
+.hero-dim { animation: hero-dim 260ms var(--ease-out-quart) 1100ms both; }
+.hero-explain { animation: rise 360ms var(--ease-out-quart) 1450ms both; }
+
 @media (prefers-reduced-motion: reduce) {
   .animate-pop,
   .answer-correct,
@@ -260,9 +279,18 @@
   .rise,
   .flame-warm,
   .draw-check path,
-  .draw-check polyline {
+  .draw-check polyline,
+  .hero-enter,
+  .hero-explain,
+  .hero-check path,
+  .hero-check polyline {
     animation: none;
   }
+  /* Show the marked answer at once. */
+  .hero-pick { animation: none; border-color: var(--color-success); background: color-mix(in srgb, var(--color-success) 5%, white); }
+  .hero-pick-letter { animation: none; border-color: var(--color-success); background: var(--color-success); }
+  .hero-letter { animation: none; opacity: 0; }
+  .hero-dim { animation: none; opacity: 0.6; }
   /* Keep the flip as a state change, drop the rotation: crossfade the faces. */
   .flip-inner,
   .flip[data-flipped="true"] .flip-inner {
