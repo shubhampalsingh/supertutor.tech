@@ -8,6 +8,7 @@ import { checkGrounding } from "@/lib/agents/quality";
 import { Tracer } from "@/lib/agents/trace";
 import { bumpActivity, consumeUserUsage } from "@/lib/limits";
 import { getOwnedPlan, limitResponse, notFound, requireUserId, strings, unauthorized } from "@/lib/plans";
+import { formatModelSpec, missingKeyResponse, modelFor } from "@/lib/ai/models";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -24,9 +25,8 @@ type Ctx = { params: Promise<{ id: string; topicId: string }> };
 
 /** Teaching agent: streams a lesson / re-explanation / follow-up answer with sources. */
 export async function POST(req: NextRequest, { params }: Ctx) {
-  if (!process.env.ANTHROPIC_API_KEY) {
-    return Response.json({ error: "Server is missing ANTHROPIC_API_KEY." }, { status: 500 });
-  }
+  const missing = missingKeyResponse("teaching");
+  if (missing) return missing;
   const userId = await requireUserId();
   if (!userId) return unauthorized();
   const { id, topicId } = await params;
@@ -90,6 +90,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
 
   const startedAt = performance.now();
   return streamText({
+    role: "teaching",
     system,
     messages: apiMessages,
     effort: mode === "followup" ? "low" : "medium",
@@ -98,7 +99,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
       tracer.record(
         "Teaching",
         mode === "reteach" ? "Re-explain the topic a different way" : mode === "followup" ? "Answer follow-up question" : "Deliver lesson",
-        { mode, level: plan.level, style: plan.style, objectives: strings(topic.objectives), passages: passages.map((p) => p.ref), question: lastQuestion || null, systemPromptChars: system.length },
+        { model: formatModelSpec(modelFor("teaching")), mode, level: plan.level, style: plan.style, objectives: strings(topic.objectives), passages: passages.map((p) => p.ref), question: lastQuestion || null, systemPromptChars: system.length },
         { lesson: full, chars: full.length },
         performance.now() - startedAt
       );

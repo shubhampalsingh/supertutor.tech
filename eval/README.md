@@ -6,8 +6,14 @@
 npm run eval                        # retrieval + progress simulation, no API key needed
 npm run eval -- --only progress     # simulation only, no database needed
 npm run eval -- --only retrieval    # retrieval only
-npm run eval -- --llm 100           # also grounded answering on 100 test questions (needs ANTHROPIC_API_KEY)
+npm run eval -- --llm 100           # also grounded answering on 100 test questions (needs the model's API key)
+npm run eval -- --only llm --llm 100 --model openai:gpt-5.4
+npm run eval -- --only llm --llm 100 --models anthropic:claude-opus-5-5,openai:gpt-5.4,google:gemini-3.8-flash
 ```
+
+Grounded answering uses the Teaching agent's configured model (`AI_MODEL_TEACHING`, then `AI_MODEL`, then `ANTHROPIC_MODEL`) unless `--model` or `--models` names one. Model specs are `provider:model`, as in the app (see the main README). Each model needs its provider's key, and a model without one is skipped with a note.
+
+With `--models`, every model gets the same questions (seed 42), the same retrieved passages and the same grounding prompt, so only the model changes. Each model writes `eval/results/grounded-answers-<model>.md/.json`, and a side-by-side table goes to `eval/results/model-comparison.md/.json`. `--only llm` skips the retrieval and progress parts but still indexes the corpus, so it needs the database.
 
 It needs `DATABASE_URL` pointing at a Postgres database with the schema pushed (`npx prisma db push`). A local database is best: the retrieval run indexes about 13,000 passages under its own `eval-user` and deletes them when it finishes.
 
@@ -23,7 +29,7 @@ It fits SuperTutor because each item is exactly what the app handles: a study pa
 | Validation | 1,000 (7.5%) | 887 | Choosing settings (retrieval depth k, mastery threshold) |
 | Test | 1,000 (7.5%) | 884 | Final reported figures |
 
-No model is trained or fine-tuned. SuperTutor uses a pre-trained LLM (Claude) for language tasks and rule-based application code for scoring, mastery and scheduling, so "training" here means choosing settings on validation data and reporting on held-out test data.
+No model is trained or fine-tuned. SuperTutor uses a pre-trained LLM (Claude by default; OpenAI or Google Gemini can be configured per agent) for language tasks and rule-based application code for scoring, mastery and scheduling, so "training" here means choosing settings on validation data and reporting on held-out test data.
 
 ## Preprocessing and encoding
 
@@ -44,7 +50,7 @@ For the LLM agents, inputs are encoded as structured prompts and outputs are con
 |---|---|---|
 | Study Material Retrieval | Each validation/test question is a query; a hit means the gold support paragraph is returned | Hit@1, 3, 5, 6, 10; MRR@10; latency |
 | Progress and Revision + Orchestrator | 2,000 simulated learners (1,000 validation, 1,000 test) with a hidden ability; four 5-question quizzes each; the app's `updateMastery()` and pass rule decide mastered or revise | Accuracy, precision, recall, F1 and confusion matrix (positive = truly mastered, ability >= 0.75), per quiz taken; threshold sweep on validation |
-| Teaching + Quality and Safety (optional, needs API key) | Random SciQ test questions answered from retrieved passages under the Teaching agent's grounding rules | Answer accuracy, citation rate, valid citation rate, gold citation rate, latency |
+| Teaching + Quality and Safety (optional, needs API key) | Random SciQ test questions answered from retrieved passages under the Teaching agent's grounding rules | Answer accuracy, citation rate, valid citation rate, gold citation rate, latency; optionally compared across models with `--models` |
 | Assessment (scoring) | Deterministic code (`gradeQuiz`), so the same answers always get the same score | Covered by design; no LLM in scoring |
 
 All randomness is seeded, so every run gives the same numbers.

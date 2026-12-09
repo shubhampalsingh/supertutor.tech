@@ -48,6 +48,7 @@ export async function buildPlan(profile: LearnerProfile, syllabus?: string): Pro
   const budget = profile.budget;
 
   const plan = await jsonCall<Plan>({
+    role: "planner",
     effort: "medium",
     system:
       "You are the Learning Planner agent in SuperTutor, a personal learning assistant. " +

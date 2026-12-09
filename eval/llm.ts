@@ -1,5 +1,5 @@
 /**
- * Grounded answering evaluation (needs ANTHROPIC_API_KEY).
+ * Grounded answering evaluation (needs the API key of the model under test).
  * For a sample of SciQ test questions, the app's retrieval agent fetches
  * passages, then the model answers the multiple-choice question under the same
  * grounding rules the Teaching agent uses and cites the passage it relied on.
@@ -10,7 +10,7 @@
 import { jsonCall } from "@/lib/agents/llm";
 import { formatPassages, retrievePassages } from "@/lib/agents/retrieval";
 import { QUALITY_RULES } from "@/lib/agents/teaching";
-import { MODEL } from "@/lib/anthropic";
+import { formatModelSpec, type ModelSpec } from "@/lib/ai/models";
 import { rng, shuffle, type SciQItem } from "./dataset";
 import { EVAL_PLAN, EVAL_USER, type Corpus } from "./retrieval";
 
@@ -37,7 +37,7 @@ export type LlmResult = {
   examples: unknown[];
 };
 
-export async function evaluateGroundedAnswers(items: SciQItem[], corpus: Corpus, n: number): Promise<LlmResult> {
+export async function evaluateGroundedAnswers(items: SciQItem[], corpus: Corpus, n: number, model: ModelSpec): Promise<LlmResult> {
   const rand = rng(42);
   const qs = shuffle(items.filter((q) => q.support.trim()), rand).slice(0, n);
   let correct = 0, cited = 0, valid = 0, gold = 0, errors = 0;
@@ -50,6 +50,8 @@ export async function evaluateGroundedAnswers(items: SciQItem[], corpus: Corpus,
     const t0 = performance.now();
     try {
       const out = await jsonCall<{ answerIndex: number; sourceRef: string; explanation: string }>({
+        role: "teaching",
+        model,
         effort: "low",
         maxTokens: 2000,
         system:
@@ -77,7 +79,7 @@ export async function evaluateGroundedAnswers(items: SciQItem[], corpus: Corpus,
   lat.sort((a, b) => a - b);
   const done = qs.length - errors;
   return {
-    model: MODEL,
+    model: formatModelSpec(model),
     questions: qs.length,
     accuracy: done ? correct / done : 0,
     citationRate: done ? cited / done : 0,

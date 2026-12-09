@@ -1,9 +1,10 @@
 import { NextRequest } from "next/server";
-import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { anthropic, MODEL, TUTOR_SYSTEM, SOLVE_SYSTEM } from "@/lib/anthropic";
+import { TUTOR_SYSTEM, SOLVE_SYSTEM } from "@/lib/anthropic";
+import { streamText } from "@/lib/agents/llm";
+import { missingKeyResponse } from "@/lib/ai/models";
 import { bumpActivity, consumeGuestUsage, consumeUserUsage } from "@/lib/limits";
 
 export const dynamic = "force-dynamic";
@@ -31,18 +32,14 @@ const bodySchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
-  if (!process.env.ANTHROPIC_API_KEY) {
-    return Response.json(
-      { error: "Server is missing ANTHROPIC_API_KEY." },
-      { status: 500 }
-    );
-  }
-
   const parsed = bodySchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
     return Response.json({ error: "Invalid request." }, { status: 400 });
   }
   const { chatId, mode, subject, messages } = parsed.data;
+  const role = mode === "solve" ? "solve" : "tutor";
+  const missing = missingKeyResponse(role);
+  if (missing) return missing;
 
   const session = await auth();
   const userId = session?.user?.id ?? null;
@@ -64,27 +61,6 @@ export async function POST(req: NextRequest) {
       { status: 429 }
     );
   }
-
-  // Build Anthropic messages, attaching images as vision blocks.
-  const apiMessages: Anthropic.MessageParam[] = messages.map((m) => {
-    if (m.role === "user" && m.image) {
-      return {
-        role: "user",
-        content: [
-          {
-            type: "image",
-            source: {
-              type: "base64",
-              media_type: m.image.mediaType,
-              data: m.image.data,
-            },
-          },
-          { type: "text", text: m.content || "Please solve this problem." },
-        ],
-      };
-    }
-    return { role: m.role, content: m.content };
-  });
 
   const system =
     (mode === "solve" ? SOLVE_SYSTEM : TUTOR_SYSTEM) +
@@ -120,64 +96,25 @@ export async function POST(req: NextRequest) {
     });
   }
 
-  const stream = anthropic().messages.stream({
-    model: MODEL,
-    max_tokens: 4096,
-    thinking: { type: "adaptive" },
-    output_config: { effort: mode === "solve" ? "medium" : "low" },
+  return streamText({
+    role,
+    fallback: false,
+    thinking: true,
+    maxTokens: 4096,
+    effort: mode === "solve" ? "medium" : "low",
     system,
-    messages: apiMessages,
-  });
-
-  const encoder = new TextEncoder();
-  const readable = new ReadableStream<Uint8Array>({
-    async start(controller) {
-      let full = "";
-      try {
-        for await (const event of stream) {
-          if (
-            event.type === "content_block_delta" &&
-            event.delta.type === "text_delta"
-          ) {
-            full += event.delta.text;
-            controller.enqueue(encoder.encode(event.delta.text));
-          }
-        }
-        const final = await stream.finalMessage();
-        if (final.stop_reason === "refusal" && !full) {
-          const msg = "I can't help with that request. Let's return to your studies.";
-          full = msg;
-          controller.enqueue(encoder.encode(msg));
-        }
-      } catch {
-        controller.enqueue(
-          encoder.encode("\n\nSomething went wrong. Please try again.")
-        );
-      } finally {
-        controller.close();
-        if (userId && persistedChatId && full) {
-          await prisma.chatMessage
-            .create({
-              data: { chatId: persistedChatId, role: "assistant", content: full },
-            })
-            .catch(() => {});
-          await prisma.chatSession
-            .update({
-              where: { id: persistedChatId },
-              data: { updatedAt: new Date() },
-            })
-            .catch(() => {});
-          await bumpActivity(userId, kind === "solves" ? 15 : 5).catch(() => {});
-        }
-      }
-    },
-  });
-
-  return new Response(readable, {
-    headers: {
-      "Content-Type": "text/plain; charset=utf-8",
-      "Cache-Control": "no-store",
-      ...(persistedChatId ? { "x-chat-id": persistedChatId } : {}),
+    messages,
+    refusalText: "I can't help with that request. Let's return to your studies.",
+    headers: persistedChatId ? { "x-chat-id": persistedChatId } : {},
+    onDone: async (full) => {
+      if (!userId || !persistedChatId) return;
+      await prisma.chatMessage
+        .create({ data: { chatId: persistedChatId, role: "assistant", content: full } })
+        .catch(() => {});
+      await prisma.chatSession
+        .update({ where: { id: persistedChatId }, data: { updatedAt: new Date() } })
+        .catch(() => {});
+      await bumpActivity(userId, kind === "solves" ? 15 : 5).catch(() => {});
     },
   });
 }

@@ -2,8 +2,9 @@ import { NextRequest } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { anthropic, MODEL } from "@/lib/anthropic";
+import { AgentRefusal, jsonCall } from "@/lib/agents/llm";
 import { bumpActivity, consumeGuestUsage, consumeUserUsage } from "@/lib/limits";
+import { missingKeyResponse } from "@/lib/ai/models";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
@@ -36,9 +37,8 @@ const deckJsonSchema = {
 } as const;
 
 export async function POST(req: NextRequest) {
-  if (!process.env.ANTHROPIC_API_KEY) {
-    return Response.json({ error: "Server is missing ANTHROPIC_API_KEY." }, { status: 500 });
-  }
+  const missing = missingKeyResponse("flashcards");
+  if (missing) return missing;
   const parsed = bodySchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
     return Response.json({ error: "Invalid request." }, { status: 400 });
@@ -62,36 +62,27 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const response = await anthropic().messages.create({
-    model: MODEL,
-    max_tokens: 8000,
-    output_config: {
-      effort: "medium",
-      format: { type: "json_schema", schema: deckJsonSchema },
-    },
-    system:
-      "You create excellent study flashcards. Fronts are short prompts or questions; " +
-      "backs are concise answers (1-3 sentences) that are easy to recall. " +
-      "Cover the topic's most important ideas. Match the grade level if given. Plain-text math.",
-    messages: [
-      {
-        role: "user",
-        content: `Create ${count} flashcards on: ${topic}${
-          gradeLevel ? ` (student level: ${gradeLevel})` : ""
-        }`,
-      },
-    ],
-  });
-
-  if (response.stop_reason === "refusal") {
-    return Response.json({ error: "That topic isn't something I can make cards for. Please try a different topic." }, { status: 400 });
-  }
-
-  const text = response.content.find((b) => b.type === "text")?.text ?? "";
   let deck: { title: string; cards: { front: string; back: string }[] };
   try {
-    deck = JSON.parse(text);
-  } catch {
+    deck = await jsonCall<typeof deck>({
+      role: "flashcards",
+      fallback: false,
+      maxTokens: 8000,
+      effort: "medium",
+      schema: deckJsonSchema,
+      system:
+        "You create excellent study flashcards. Fronts are short prompts or questions; " +
+        "backs are concise answers (1-3 sentences) that are easy to recall. " +
+        "Cover the topic's most important ideas. Match the grade level if given. Plain-text math.",
+      user: `Create ${count} flashcards on: ${topic}${
+        gradeLevel ? ` (student level: ${gradeLevel})` : ""
+      }`,
+    });
+  } catch (e) {
+    if (e instanceof AgentRefusal) {
+      return Response.json({ error: "That topic isn't something I can make cards for. Please try a different topic." }, { status: 400 });
+    }
+    console.error("deck generation failed", e);
     return Response.json({ error: "Deck generation failed. Please try again." }, { status: 502 });
   }
 
