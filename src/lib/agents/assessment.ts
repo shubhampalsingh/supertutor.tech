@@ -50,6 +50,7 @@ export async function generateTopicQuiz(opts: {
   difficulty: "easy" | "medium" | "hard";
 }): Promise<{ questions: TopicQuestion[]; checks: QuizChecks }> {
   const out = await jsonCall<{ questions: TopicQuestion[] }>({
+    role: "assessment",
     effort: "medium",
     system:
       "You are the Assessment agent in SuperTutor. Write multiple-choice questions that check the topic's learning objectives. " +

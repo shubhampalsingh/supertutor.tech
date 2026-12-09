@@ -2,8 +2,9 @@ import { NextRequest } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { anthropic, MODEL } from "@/lib/anthropic";
+import { AgentRefusal, jsonCall } from "@/lib/agents/llm";
 import { bumpActivity, consumeGuestUsage, consumeUserUsage } from "@/lib/limits";
+import { missingKeyResponse } from "@/lib/ai/models";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
@@ -39,9 +40,8 @@ const quizJsonSchema = {
 } as const;
 
 export async function POST(req: NextRequest) {
-  if (!process.env.ANTHROPIC_API_KEY) {
-    return Response.json({ error: "Server is missing ANTHROPIC_API_KEY." }, { status: 500 });
-  }
+  const missing = missingKeyResponse("quiz");
+  if (missing) return missing;
   const parsed = bodySchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
     return Response.json({ error: "Invalid request." }, { status: 400 });
@@ -65,37 +65,28 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const response = await anthropic().messages.create({
-    model: MODEL,
-    max_tokens: 8000,
-    output_config: {
-      effort: "medium",
-      format: { type: "json_schema", schema: quizJsonSchema },
-    },
-    system:
-      "You generate fun, accurate multiple-choice practice quizzes for students. " +
-      "Each question has exactly 4 options and exactly one correct answer at answerIndex (0-3). " +
-      "Vary the position of the correct answer. Explanations are 1-2 friendly sentences that teach, not just state. " +
-      "Match the difficulty and (if given) grade level. Keep math in plain text.",
-    messages: [
-      {
-        role: "user",
-        content: `Create a ${difficulty} quiz with ${count} questions on: ${topic}${
-          gradeLevel ? ` (student level: ${gradeLevel})` : ""
-        }`,
-      },
-    ],
-  });
-
-  if (response.stop_reason === "refusal") {
-    return Response.json({ error: "That topic isn't something I can quiz on. Please try a different topic." }, { status: 400 });
-  }
-
-  const text = response.content.find((b) => b.type === "text")?.text ?? "";
   let quiz: { title: string; questions: unknown[] };
   try {
-    quiz = JSON.parse(text);
-  } catch {
+    quiz = await jsonCall<typeof quiz>({
+      role: "quiz",
+      fallback: false,
+      maxTokens: 8000,
+      effort: "medium",
+      schema: quizJsonSchema,
+      system:
+        "You generate fun, accurate multiple-choice practice quizzes for students. " +
+        "Each question has exactly 4 options and exactly one correct answer at answerIndex (0-3). " +
+        "Vary the position of the correct answer. Explanations are 1-2 friendly sentences that teach, not just state. " +
+        "Match the difficulty and (if given) grade level. Keep math in plain text.",
+      user: `Create a ${difficulty} quiz with ${count} questions on: ${topic}${
+        gradeLevel ? ` (student level: ${gradeLevel})` : ""
+      }`,
+    });
+  } catch (e) {
+    if (e instanceof AgentRefusal) {
+      return Response.json({ error: "That topic isn't something I can quiz on. Please try a different topic." }, { status: 400 });
+    }
+    console.error("quiz generation failed", e);
     return Response.json({ error: "Quiz generation failed. Please try again." }, { status: 502 });
   }
 

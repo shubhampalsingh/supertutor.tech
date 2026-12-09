@@ -5,6 +5,13 @@
  *   npm run eval -- --llm 100         also grounded answering on 100 test questions
  *   npm run eval -- --only progress   just the simulation (no database needed)
  *
+ * Model comparison for grounded answering (same questions, same seed):
+ *   npm run eval -- --only llm --llm 100 --model openai:gpt-5.4
+ *   npm run eval -- --only llm --llm 100 --models anthropic:claude-opus-5-5,openai:gpt-5.4,google:gemini-3.8-flash
+ * Without --model/--models it uses the Teaching agent's configured model
+ * (AI_MODEL_TEACHING, AI_MODEL, else ANTHROPIC_MODEL). Each model needs its
+ * provider's key; models without one are skipped.
+ *
  * Needs DATABASE_URL (any Postgres; the eval uses its own user and plan and
  * cleans up its own rows). Writes eval/results/<part>.md and <part>.json.
  */
@@ -16,6 +23,7 @@ import { loadSciQ } from "./dataset";
 import { buildCorpus, evaluateRetrieval, KS, EVAL_USER, type RetrievalResult } from "./retrieval";
 import { evaluateDecisions, simulateLearners, THRESHOLDS, type Metrics } from "./progress";
 import { evaluateGroundedAnswers, type LlmResult } from "./llm";
+import { formatModelSpec, missingKey, modelFor, parseModelSpec, type ModelSpec } from "@/lib/ai/models";
 
 const args = process.argv.slice(2);
 const flag = (name: string) => {
@@ -23,7 +31,14 @@ const flag = (name: string) => {
   return i >= 0 ? args[i + 1] ?? "" : null;
 };
 const only = flag("only");
-const llmN = Number(flag("llm") ?? 0);
+const llmN = Number(flag("llm") ?? (only === "llm" ? 100 : 0));
+const modelArgs = [flag("model"), flag("models")]
+  .filter((v): v is string => Boolean(v))
+  .flatMap((v) => v.split(","))
+  .map((v) => v.trim())
+  .filter(Boolean);
+const llmModels: ModelSpec[] = modelArgs.length ? modelArgs.map(parseModelSpec) : [modelFor("teaching")];
+const slug = (m: ModelSpec) => formatModelSpec(m).replace(/[^a-zA-Z0-9.-]+/g, "_");
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 
 async function main() {
@@ -87,7 +102,7 @@ async function main() {
   }
 
   // ---------- Retrieval (+ optional grounded answering) ----------
-  if (!only || only === "retrieval" || llmN > 0) {
+  if (!only || only === "retrieval" || only === "llm" || llmN > 0) {
     const data = await loadSciQ();
     console.log(`SciQ loaded: train ${data.train.length}, validation ${data.valid.length}, test ${data.test.length}`);
     console.log("Indexing corpus with the app's retrieval agent");
@@ -119,11 +134,16 @@ async function main() {
     }
 
     if (llmN > 0) {
-      if (!process.env.ANTHROPIC_API_KEY) {
-        console.log("Skipping grounded answering: ANTHROPIC_API_KEY is not set.");
-      } else {
-        console.log(`Grounded answering on ${llmN} test questions`);
-        const r: LlmResult = await evaluateGroundedAnswers(data.test, corpus, llmN);
+      const results: LlmResult[] = [];
+      for (const model of llmModels) {
+        const key = missingKey(model);
+        if (key) {
+          console.log(`Skipping grounded answering for ${formatModelSpec(model)}: ${key} is not set.`);
+          continue;
+        }
+        console.log(`Grounded answering on ${llmN} test questions with ${formatModelSpec(model)}`);
+        const r: LlmResult = await evaluateGroundedAnswers(data.test, corpus, llmN, model);
+        results.push(r);
         out.llm = r;
         md.push(
           `## Teaching + Quality and Safety: grounded answers (SciQ test sample)`,
@@ -140,7 +160,25 @@ async function main() {
           `| Median / p95 latency | ${r.latencyMs.median} ms / ${r.latencyMs.p95} ms |`,
           ``
         );
-        save("grounded-answers");
+        // One model keeps the original file name; a comparison writes one file per model.
+        save(llmModels.length > 1 ? `grounded-answers-${slug(model)}` : "grounded-answers");
+      }
+      if (results.length > 1) {
+        out.comparison = results.map((r) => ({ ...r, examples: undefined }));
+        md.push(
+          `## Model comparison: grounded answers (SciQ test sample)`,
+          ``,
+          `Same ${llmN} SciQ test questions (seed 42), same retrieved passages and the same Teaching agent grounding rules for every model. Only the model changes.`,
+          ``,
+          `| Model | Accuracy | Cites a passage | Valid citations | Gold citations | Failed calls | Median latency | p95 latency |`,
+          `|---|---|---|---|---|---|---|---|`,
+          ...results.map(
+            (r) =>
+              `| ${r.model} | ${pct(r.accuracy)} | ${pct(r.citationRate)} | ${pct(r.validCitationRate)} | ${pct(r.goldCitationRate)} | ${r.errors} | ${r.latencyMs.median} ms | ${r.latencyMs.p95} ms |`
+          ),
+          ``
+        );
+        save("model-comparison");
       }
     }
     await prisma.material.deleteMany({ where: { userId: EVAL_USER } });

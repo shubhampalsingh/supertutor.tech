@@ -8,6 +8,7 @@ import { buildProfile } from "@/lib/agents/profiling";
 import { Tracer } from "@/lib/agents/trace";
 import { bumpActivity, consumeUserUsage } from "@/lib/limits";
 import { limitResponse, requireUserId, toTopicState, unauthorized } from "@/lib/plans";
+import { formatModelSpec, missingKeyResponse, modelFor } from "@/lib/ai/models";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -43,9 +44,8 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  if (!process.env.ANTHROPIC_API_KEY) {
-    return Response.json({ error: "Server is missing ANTHROPIC_API_KEY." }, { status: 500 });
-  }
+  const missing = missingKeyResponse("planner");
+  if (missing) return missing;
   const userId = await requireUserId();
   if (!userId) return unauthorized();
   const parsed = bodySchema.safeParse(await req.json().catch(() => null));
@@ -67,7 +67,7 @@ export async function POST(req: NextRequest) {
     const profile = await tracer.run("Learner Profiling", "Build profile from stated goal, level, time and deadline", { ...input, targetDate }, () =>
       buildProfile({ ...input, targetDate })
     );
-    const plan = await tracer.run("Learning Planner", "Break goal into ordered topics and milestones", { profile, syllabus: input.syllabus ?? null }, () =>
+    const plan = await tracer.run("Learning Planner", "Break goal into ordered topics and milestones", { model: formatModelSpec(modelFor("planner")), profile, syllabus: input.syllabus ?? null }, () =>
       buildPlan(profile, input.syllabus)
     );
     const saved = await prisma.learningPlan.create({

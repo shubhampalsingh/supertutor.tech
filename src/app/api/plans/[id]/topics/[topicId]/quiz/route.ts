@@ -7,6 +7,7 @@ import { retrievePassages } from "@/lib/agents/retrieval";
 import { Tracer } from "@/lib/agents/trace";
 import { consumeUserUsage } from "@/lib/limits";
 import { getOwnedPlan, limitResponse, notFound, requireUserId, strings, unauthorized } from "@/lib/plans";
+import { formatModelSpec, missingKeyResponse, modelFor } from "@/lib/ai/models";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -19,9 +20,8 @@ type Ctx = { params: Promise<{ id: string; topicId: string }> };
 
 /** Assessment agent: builds a topic quiz. Answers stay on the server until grading. */
 export async function POST(req: NextRequest, { params }: Ctx) {
-  if (!process.env.ANTHROPIC_API_KEY) {
-    return Response.json({ error: "Server is missing ANTHROPIC_API_KEY." }, { status: 500 });
-  }
+  const missing = missingKeyResponse("assessment");
+  if (missing) return missing;
   const userId = await requireUserId();
   if (!userId) return unauthorized();
   const { id, topicId } = await params;
@@ -53,7 +53,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
   );
 
   try {
-    const { questions, checks } = await tracer.run("Assessment", "Write topic quiz (structured JSON output)", { topic: topic.title, objectives: strings(topic.objectives), weakConcepts, difficulty, count: parsed.data.count, passages: passages.map((p) => p.ref) }, () => generateTopicQuiz({
+    const { questions, checks } = await tracer.run("Assessment", "Write topic quiz (structured JSON output)", { model: formatModelSpec(modelFor("assessment")), topic: topic.title, objectives: strings(topic.objectives), weakConcepts, difficulty, count: parsed.data.count, passages: passages.map((p) => p.ref) }, () => generateTopicQuiz({
       goal: plan.goal,
       level: plan.level,
       topic: { title: topic.title, objectives: strings(topic.objectives), weakConcepts },

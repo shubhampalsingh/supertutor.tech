@@ -14,7 +14,7 @@ A playful AI tutor for students of every age, powered by Claude.
 - 🔥 **Progress** — XP, daily streaks, usage meters, and recent quiz results on the dashboard.
 - 🔐 **Auth & free tier** — works instantly for guests (small daily limit), Google sign-in unlocks bigger limits + saved history. Limits are in `src/lib/limits.ts`.
 
-**Stack:** Next.js 16 (App Router) · TypeScript · Tailwind v4 · NextAuth v5 (Google) · Prisma + Postgres · Claude API (`claude-opus-5-5` by default, configurable via `ANTHROPIC_MODEL`) · `unpdf` for PDF text extraction.
+**Stack:** Next.js 16 (App Router) · TypeScript · Tailwind v4 · NextAuth v5 (Google) · Prisma + Postgres · Claude API (`claude-opus-5-5` by default) with optional OpenAI and Google Gemini models per agent through the Vercel AI SDK · `unpdf` for PDF text extraction.
 
 ---
 
@@ -34,9 +34,47 @@ npm run dev                 # http://localhost:3000
 | `ANTHROPIC_API_KEY` | https://platform.claude.com → API keys |
 | `ANTHROPIC_MODEL` | *(optional)* defaults to `claude-opus-5-5`; use `claude-sonnet-5-5` for cheaper high-volume traffic |
 | `ANTHROPIC_FALLBACK_MODEL` | *(optional)* model the API retries on if the main model declines a request; defaults to `claude-opus-4-8` |
+| `AI_MODEL` | *(optional)* default model for every agent as `provider:model`, see [Choosing models](#choosing-models). Unset means Claude via `ANTHROPIC_MODEL` |
+| `AI_MODEL_<ROLE>` | *(optional)* model for one agent, e.g. `AI_MODEL_QUIZ=google:gemini-3.8-flash` |
+| `OPENAI_API_KEY` | *(only for `openai:` models)* https://platform.openai.com/api-keys |
+| `GOOGLE_GENERATIVE_AI_API_KEY` | *(only for `google:` models)* https://aistudio.google.com/apikey |
+| `AI_GATEWAY_API_KEY` | *(only for `gateway:` models)* Vercel → AI Gateway → API keys. Not needed on Vercel deployments, which authenticate with OIDC |
 | `DATABASE_URL` | Free Postgres from [Neon](https://neon.tech) (or Vercel Postgres / Supabase) |
 | `AUTH_SECRET` | `npx auth secret` or `openssl rand -base64 32` |
 | `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` | [Google Cloud Console](https://console.cloud.google.com/apis/credentials) → OAuth client (Web). Add redirect URIs: `https://supertutor.tech/api/auth/callback/google` and `http://localhost:3000/api/auth/callback/google` |
+
+## Choosing models
+
+Claude is the default and nothing changes unless you set a variable. Each agent role reads `AI_MODEL_<ROLE>`, then `AI_MODEL`, then falls back to Claude (`ANTHROPIC_MODEL`, default `claude-opus-5-5`).
+
+| Role | `AI_MODEL_…` | Used by |
+|---|---|---|
+| `planner` | `AI_MODEL_PLANNER` | Learning Planner agent (create plan) |
+| `teaching` | `AI_MODEL_TEACHING` | Teaching agent (lesson, re-explain, follow-up) and the grounded-answer eval |
+| `assessment` | `AI_MODEL_ASSESSMENT` | Assessment agent (topic quizzes) |
+| `tutor` | `AI_MODEL_TUTOR` | /tutor chat |
+| `solve` | `AI_MODEL_SOLVE` | /solve photo problems (needs a vision model) |
+| `quiz` | `AI_MODEL_QUIZ` | /quiz standalone quizzes |
+| `flashcards` | `AI_MODEL_FLASHCARDS` | /flashcards decks |
+
+A model is written `provider:model`:
+
+| Provider | Example | Key |
+|---|---|---|
+| `anthropic` | `anthropic:claude-sonnet-5-5` | `ANTHROPIC_API_KEY` |
+| `openai` | `openai:gpt-5.4`, `openai:gpt-5.4-mini` | `OPENAI_API_KEY` |
+| `google` | `google:gemini-3.8-flash`, `google:gemini-3.5-flash-lite` | `GOOGLE_GENERATIVE_AI_API_KEY` |
+| `gateway` | `gateway:openai/gpt-5.4`, `gateway:google/gemini-3.8-flash` | `AI_GATEWAY_API_KEY` (or Vercel OIDC) |
+
+Example: Claude for planning and teaching, a cheap Gemini model for quizzes and flashcards:
+
+```bash
+AI_MODEL_QUIZ=google:gemini-3.8-flash
+AI_MODEL_FLASHCARDS=google:gemini-3.8-flash
+AI_MODEL_ASSESSMENT=google:gemini-3.8-flash
+```
+
+How it works (`src/lib/agents/llm.ts`, `src/lib/ai/models.ts`): Claude models use the Anthropic SDK as before (JSON-schema structured outputs, effort levels, server-side refusal fallback). Other providers go through the [Vercel AI SDK](https://ai-sdk.dev) with the same JSON schemas and prompts; the agent's effort level maps to the SDK's `reasoning` setting. Grounding rules, citation checks and the agent trace are the same for every provider, and each trace step records which model ran. A route returns a clear error if the chosen provider's key is missing. The server-side refusal fallback is Claude only.
 
 ## Deploy to Vercel + supertutor.tech
 
@@ -74,7 +112,7 @@ After pulling this change, run `npx prisma db push` once against each database (
 
 ## Evaluation
 
-`npm run eval` evaluates the retrieval agent on the SciQ dataset and the progress agent's mastery decisions with a seeded learner simulation, using the app's own agent code. `npm run eval -- --llm 100` adds a grounded-answering test that needs an API key. Method, dataset split and metrics are in [`eval/README.md`](eval/README.md); results in [`eval/results/`](eval/results/).
+`npm run eval` evaluates the retrieval agent on the SciQ dataset and the progress agent's mastery decisions with a seeded learner simulation, using the app's own agent code. `npm run eval -- --llm 100` adds a grounded-answering test that needs an API key, and `--models a,b,c` runs it for several models on the same questions to compare them. Method, dataset split and metrics are in [`eval/README.md`](eval/README.md); results in [`eval/results/`](eval/results/).
 
 ## Notes
 
