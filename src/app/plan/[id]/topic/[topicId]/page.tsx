@@ -184,7 +184,7 @@ function Lesson({
   return (
     <div className="mt-6">
       {mode === "reteach" && (
-        <div className="mb-4 rounded-lg border border-sunny/20 bg-sunny/5 px-4 py-2.5 text-sm text-slate-700">
+        <div className="mb-4 rounded-lg border border-warning/20 bg-warning/5 px-4 py-2.5 text-sm text-slate-700">
           A fresh angle on this topic, focused on the parts your last quiz flagged. Different examples, smaller steps.
         </div>
       )}
@@ -219,7 +219,7 @@ function Lesson({
                 </details>
               )}
               {m.sources && m.sources.length === 0 && m.content && !busy && (
-                <p className="mt-3 text-xs text-slate-400">
+                <p className="mt-3 text-xs text-slate-500">
                   Nothing in your uploaded materials covered this topic, so this lesson uses general knowledge. Add your notes to the plan for cited lessons.
                 </p>
               )}
@@ -240,8 +240,8 @@ function Lesson({
           )
         )}
       </div>
-      {feedbackSent && <p className="mt-2 text-sm text-mint">{feedbackSent}</p>}
-      {error && <p className="mt-3 font-medium text-bubblegum">{error}</p>}
+      {feedbackSent && <p className="mt-2 text-sm text-success">{feedbackSent}</p>}
+      {error && <p className="mt-3 font-medium text-danger">{error}</p>}
 
       {openSource && (
         <div className="card mt-4 p-4 text-sm">
@@ -250,7 +250,7 @@ function Lesson({
               [{openSource.ref}] {openSource.title}
               {openSource.page ? `, page ${openSource.page}` : ""}
             </span>
-            <button onClick={() => setOpenSource(null)} aria-label="Close source" className="rounded p-0.5 text-slate-400 hover:bg-slate-100">
+            <button onClick={() => setOpenSource(null)} aria-label="Close source" className="rounded p-0.5 text-slate-500 hover:bg-slate-100">
               <X className="h-4 w-4" />
             </button>
           </div>
@@ -364,7 +364,7 @@ function TopicQuiz({ planId, topicId, onReteach }: { planId: string; topicId: st
   if (busy && !quiz) return <p className="mt-8 text-center text-slate-500">Writing 5 questions from your materials…</p>;
   if (error && !quiz) return (
     <div className="mt-8 text-center">
-      <p className="font-medium text-bubblegum">{error}</p>
+      <p className="font-medium text-danger">{error}</p>
       <button onClick={generate} className="btn-primary mt-3 px-5 py-2">Try again</button>
     </div>
   );
@@ -380,7 +380,7 @@ function TopicQuiz({ planId, topicId, onReteach }: { planId: string; topicId: st
         return (
           <div key={i} className="card p-5">
             <div className="flex gap-3 font-medium">
-              <span className="tabular-nums text-slate-400">{i + 1}.</span>
+              <span className="tabular-nums text-slate-500">{i + 1}.</span>
               <span>{q.question}</span>
             </div>
             <div className="mt-3 grid gap-2">
@@ -388,8 +388,8 @@ function TopicQuiz({ planId, topicId, onReteach }: { planId: string; topicId: st
                 const picked = answers[i] === j;
                 let cls = "border-line hover:bg-slate-50";
                 if (r) {
-                  if (j === r.answerIndex) cls = "border-mint bg-mint/10";
-                  else if (picked) cls = "border-bubblegum bg-bubblegum/10";
+                  if (j === r.answerIndex) cls = "border-success bg-success/10";
+                  else if (picked) cls = "border-danger bg-danger/10";
                   else cls = "border-line opacity-60";
                 } else if (picked) cls = "border-brand bg-brand/5 ring-1 ring-brand";
                 return (
@@ -399,15 +399,15 @@ function TopicQuiz({ planId, topicId, onReteach }: { planId: string; topicId: st
                     onClick={() => setAnswers((a) => a.map((x, k) => (k === i ? j : x)))}
                     className={`flex items-start gap-3 rounded-lg border px-4 py-2.5 text-left text-sm transition-colors ${cls}`}
                   >
-                    <span className="font-medium text-slate-400">{String.fromCharCode(65 + j)}</span>
+                    <span className="font-medium text-slate-500">{String.fromCharCode(65 + j)}</span>
                     <span>{o}</span>
                   </button>
                 );
               })}
             </div>
             {r && (
-              <div className={`mt-3 rounded-lg border-l-2 bg-slate-50 p-3 text-sm ${r.correct ? "border-mint" : "border-bubblegum"}`}>
-                <span className={`font-medium ${r.correct ? "text-mint" : "text-bubblegum"}`}>{r.correct ? "Correct." : "Not quite."}</span> {r.explanation}
+              <div className={`mt-3 rounded-lg border-l-2 bg-slate-50 p-3 text-sm ${r.correct ? "border-success" : "border-danger"}`}>
+                <span className={`font-medium ${r.correct ? "text-success" : "text-danger"}`}>{r.correct ? "Correct." : "Not quite."}</span> {r.explanation}
                 <div className="mt-1 text-xs text-slate-500">Concept: {r.concept}</div>
                 {r.source && (
                   <div className="mt-2 text-xs text-slate-600">
@@ -420,7 +420,7 @@ function TopicQuiz({ planId, topicId, onReteach }: { planId: string; topicId: st
           </div>
         );
       })}
-      {error && <p className="font-medium text-bubblegum">{error}</p>}
+      {error && <p className="font-medium text-danger">{error}</p>}
       {!grade ? (
         <button onClick={submit} disabled={busy || answers.some((a) => a < 0)} className="btn-primary w-full py-2.5">
           {busy ? "Marking…" : answers.some((a) => a < 0) ? `${answers.filter((a) => a < 0).length} left to answer` : "Check my answers"}
@@ -429,24 +429,24 @@ function TopicQuiz({ planId, topicId, onReteach }: { planId: string; topicId: st
         <div className="card p-6">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <div className="eyebrow">Result</div>
+              <div className="label-caps">Result</div>
               <div className="mt-1 text-3xl font-semibold tabular-nums tracking-tight">
                 {grade.score}/{grade.total}
               </div>
             </div>
             <div className="text-right">
-              <div className="eyebrow">Mastery estimate</div>
+              <div className="label-caps">Mastery estimate</div>
               <div className="mt-1 text-3xl font-semibold tabular-nums tracking-tight">{Math.round(grade.outcome.mastery * 100)}%</div>
             </div>
           </div>
           {grade.outcome.decision === "advance" ? (
             <p className="mt-4 text-sm text-slate-700">
-              <span className="font-medium text-mint">Topic mastered.</span> Nicely done. We&apos;ll bring it back for a short review on{" "}
+              <span className="font-medium text-success">Topic mastered.</span> Nicely done. We&apos;ll bring it back for a short review on{" "}
               {new Date(grade.outcome.nextReviewAt).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" })}, just before you&apos;d start to forget it.
             </p>
           ) : (
             <p className="mt-4 text-sm text-slate-700">
-              <span className="font-medium text-sunny">Almost there.</span> Mistakes show exactly what to work on next.
+              <span className="font-medium text-warning">Almost there.</span> Mistakes show exactly what to work on next.
               {grade.outcome.weakConcepts.length ? ` A fresh explanation of ${grade.outcome.weakConcepts.join(", ")} should close the gap.` : " A fresh explanation should close the gap."}
             </p>
           )}

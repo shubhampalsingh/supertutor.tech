@@ -95,7 +95,7 @@ function GoalRing({ value, target }: { value: number; target: number }) {
         cy="40"
         r={r}
         fill="none"
-        stroke={pct >= 1 ? "var(--color-mint)" : "var(--color-brand)"}
+        stroke={pct >= 1 ? "var(--color-success)" : "var(--color-brand)"}
         strokeWidth="8"
         strokeLinecap="round"
         strokeDasharray={c}
@@ -154,13 +154,12 @@ export default function DashboardPage() {
     <div className="mx-auto max-w-5xl">
       <div className="flex flex-col gap-4 border-b border-line pt-10 pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <p className="eyebrow">Today</p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">{greeting(data.name)}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{greeting(data.name)}</h1>
           <p className="mt-2 max-w-2xl text-slate-600">{streakLine(data)}</p>
         </div>
         <div className="flex shrink-0 items-center gap-2 text-sm">
           <span className="inline-flex items-center gap-1.5 rounded-md border border-line bg-white px-3 py-1.5 font-medium">
-            <Flame className={`h-4 w-4 ${data.studiedToday ? "text-sunny" : "text-slate-400"}`} aria-hidden />
+            <Flame className={`h-4 w-4 ${data.studiedToday ? "text-warning" : "text-slate-500"}`} aria-hidden />
             <span className="tabular-nums">{data.streak}</span>
             <span className="text-slate-500">day streak</span>
           </span>
@@ -172,8 +171,8 @@ export default function DashboardPage() {
       </div>
 
       {fresh.length > 0 && (
-        <div className="animate-pop mt-6 flex items-start gap-3 rounded-lg border border-mint/25 bg-mint/5 px-4 py-3 text-sm">
-          <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-mint" aria-hidden />
+        <div className="animate-pop mt-6 flex items-start gap-3 rounded-lg border border-success/25 bg-success/5 px-4 py-3 text-sm">
+          <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden />
           <div>
             <span className="font-semibold text-ink">
               Milestone reached: {fresh.map((m) => m.title).join(", ")}.
@@ -222,7 +221,7 @@ export default function DashboardPage() {
                     return (
                       <li key={q.href}>
                         <Link href={q.href} className="group flex items-center gap-3 px-5 py-3.5 hover:bg-slate-50">
-                          <Icon className="h-4 w-4 shrink-0 text-slate-400 group-hover:text-brand" aria-hidden />
+                          <Icon className="h-4 w-4 shrink-0 text-slate-500 group-hover:text-brand" aria-hidden />
                           <div className="min-w-0 flex-1">
                             <div className="truncate text-sm font-medium">{q.title}</div>
                             <div className="truncate text-xs text-slate-500">
@@ -231,7 +230,7 @@ export default function DashboardPage() {
                             </div>
                           </div>
                           <span className="shrink-0 text-xs tabular-nums text-slate-500">{q.minutes} min</span>
-                          <ArrowRight className="h-4 w-4 shrink-0 text-slate-300 group-hover:text-slate-500" />
+                          <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 group-hover:text-slate-500" />
                         </Link>
                       </li>
                     );
@@ -241,7 +240,7 @@ export default function DashboardPage() {
             </>
           ) : (
             <div className="p-6">
-              <div className="flex items-center gap-2 text-sm font-medium text-mint">
+              <div className="flex items-center gap-2 text-sm font-medium text-success">
                 <Check className="h-4 w-4" aria-hidden /> You&apos;re all caught up
               </div>
               <p className="mt-2 text-slate-600">
@@ -262,7 +261,7 @@ export default function DashboardPage() {
                 <GoalRing value={data.goal.today} target={data.goal.target} />
                 <span className="absolute inset-0 flex items-center justify-center">
                   {goalMet ? (
-                    <Check className="h-6 w-6 text-mint" aria-hidden />
+                    <Check className="h-6 w-6 text-success" aria-hidden />
                   ) : (
                     <span className="text-sm font-semibold tabular-nums">
                       {Math.round((data.goal.today / data.goal.target) * 100)}%
@@ -305,7 +304,7 @@ export default function DashboardPage() {
                             ? "bg-brand text-white"
                             : isToday
                               ? "border border-dashed border-brand/60 text-brand"
-                              : "bg-slate-100 text-slate-400"
+                              : "bg-slate-100 text-slate-500"
                         }`}
                       >
                         {d.active ? <Check className="h-3.5 w-3.5" aria-hidden /> : null}
@@ -362,7 +361,7 @@ export default function DashboardPage() {
                     </div>
                     <div className="mt-2 h-1.5 rounded-full bg-slate-100">
                       <div
-                        className="h-full rounded-full bg-mint"
+                        className="h-full rounded-full bg-success"
                         style={{ width: `${p.topics ? (p.mastered / p.topics) * 100 : 0}%` }}
                       />
                     </div>
@@ -388,7 +387,7 @@ export default function DashboardPage() {
                         {g.weakConcepts.length ? g.weakConcepts.join(" · ") : g.goal}
                       </div>
                     </div>
-                    <span className="shrink-0 tabular-nums text-sunny">{Math.round(g.mastery * 100)}%</span>
+                    <span className="shrink-0 tabular-nums text-warning">{Math.round(g.mastery * 100)}%</span>
                   </li>
                 ))}
               </ul>
@@ -407,18 +406,18 @@ export default function DashboardPage() {
             {data.milestones.map((m) => (
               <li
                 key={m.id}
-                className={`bg-white px-4 py-3 ${newMilestones.includes(m.id) ? "bg-mint/5" : ""}`}
+                className={`bg-white px-4 py-3 ${newMilestones.includes(m.id) ? "bg-success/5" : ""}`}
                 title={m.desc}
               >
                 <div className="flex items-center gap-1.5">
                   {m.earned ? (
                     <Award className="h-4 w-4 shrink-0 text-brand" aria-hidden />
                   ) : (
-                    <Lock className="h-3.5 w-3.5 shrink-0 text-slate-300" aria-hidden />
+                    <Lock className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden />
                   )}
-                  <span className={`text-sm font-medium ${m.earned ? "" : "text-slate-400"}`}>{m.title}</span>
+                  <span className={`text-sm font-medium ${m.earned ? "" : "text-slate-500"}`}>{m.title}</span>
                 </div>
-                <div className={`mt-0.5 text-xs ${m.earned ? "text-slate-500" : "text-slate-400"}`}>{m.desc}</div>
+                <div className={`mt-0.5 text-xs ${m.earned ? "text-slate-500" : "text-slate-500"}`}>{m.desc}</div>
               </li>
             ))}
           </ul>
@@ -452,7 +451,7 @@ export default function DashboardPage() {
                     <td className="py-3 text-right text-slate-500">{new Date(a.at).toLocaleDateString()}</td>
                     <td
                       className={`px-5 py-3 text-right font-medium tabular-nums ${
-                        a.score / a.total >= 0.7 ? "text-mint" : "text-sunny"
+                        a.score / a.total >= 0.7 ? "text-success" : "text-warning"
                       }`}
                     >
                       {a.score}/{a.total}

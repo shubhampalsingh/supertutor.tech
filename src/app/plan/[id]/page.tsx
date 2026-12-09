@@ -39,9 +39,9 @@ type PlanData = {
 
 const STATUS: Record<Topic["status"], { label: string; cls: string }> = {
   todo: { label: "Not started", cls: "bg-slate-100 text-slate-500" },
-  learning: { label: "Learning", cls: "bg-sky/10 text-sky" },
-  revise: { label: "Almost there", cls: "bg-sunny/10 text-sunny" },
-  mastered: { label: "Mastered", cls: "bg-mint/10 text-mint" },
+  learning: { label: "Learning", cls: "bg-info/10 text-info" },
+  revise: { label: "Almost there", cls: "bg-warning/10 text-warning" },
+  mastered: { label: "Mastered", cls: "bg-success/10 text-success" },
 };
 
 const STEP_CTA: Record<NextStep["kind"], { label: string; mode: string }> = {
@@ -163,7 +163,7 @@ export default function PlanPage({ params }: { params: Promise<{ id: string }> }
               <li key={t.id} className="p-5">
                 <div className="flex items-start gap-4">
                   <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line text-xs tabular-nums text-slate-500">
-                    {t.status === "mastered" ? <Check className="h-3.5 w-3.5 text-mint" /> : t.order + 1}
+                    {t.status === "mastered" ? <Check className="h-3.5 w-3.5 text-success" /> : t.order + 1}
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-start justify-between gap-2">
@@ -189,7 +189,7 @@ export default function PlanPage({ params }: { params: Promise<{ id: string }> }
                         </div>
                         <div className="mt-1 h-1.5 rounded-full bg-slate-100">
                           <div
-                            className={`h-full rounded-full ${t.mastery >= 0.75 ? "bg-mint" : "bg-sunny"}`}
+                            className={`h-full rounded-full ${t.mastery >= 0.75 ? "bg-success" : "bg-warning"}`}
                             style={{ width: `${t.mastery * 100}%` }}
                           />
                         </div>
@@ -207,7 +207,7 @@ export default function PlanPage({ params }: { params: Promise<{ id: string }> }
                       <Link href={`/plan/${id}/topic/${t.id}?mode=quiz`} className="btn-secondary px-3 py-1.5 text-sm">
                         Quiz
                       </Link>
-                      <span className="ml-1 text-xs text-slate-400">~{t.estMinutes} min</span>
+                      <span className="ml-1 text-xs text-slate-500">~{t.estMinutes} min</span>
                       {t.milestone && (
                         <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-600">
                           <Flag className="h-3.5 w-3.5" /> {t.milestone}
@@ -223,7 +223,7 @@ export default function PlanPage({ params }: { params: Promise<{ id: string }> }
 
         <aside className="space-y-6 lg:sticky lg:top-20">
           <div className="card p-5">
-            <div className="eyebrow">Up next</div>
+            <div className="label-caps">Up next</div>
             {nextStep.kind === "done" ? (
               <p className="mt-2 text-sm text-slate-600">{nextStep.reason}</p>
             ) : (
@@ -274,15 +274,15 @@ export default function PlanPage({ params }: { params: Promise<{ id: string }> }
               <ul className="mt-3 divide-y divide-line rounded-lg border border-line">
                 {materials.map((m) => (
                   <li key={m.id} className="flex items-center gap-2 px-3 py-2 text-sm">
-                    <FileText className="h-4 w-4 shrink-0 text-slate-400" />
+                    <FileText className="h-4 w-4 shrink-0 text-slate-500" />
                     <span className="min-w-0 flex-1 truncate">{m.title}</span>
-                    <span className="shrink-0 text-xs text-slate-400">
+                    <span className="shrink-0 text-xs text-slate-500">
                       {m.chars < 1000 ? `${m.chars} chars` : `${Math.round(m.chars / 1000)}k chars`}
                     </span>
                     <button
                       onClick={() => removeMaterial(m.id)}
                       aria-label={`Delete ${m.title}`}
-                      className="shrink-0 rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-bubblegum"
+                      className="shrink-0 rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-danger"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -305,7 +305,7 @@ export default function PlanPage({ params }: { params: Promise<{ id: string }> }
             {uploadMsg && <p className="mt-2 text-xs text-slate-600">{uploadMsg}</p>}
           </div>
 
-          <button onClick={deletePlan} className="text-xs text-slate-400 hover:text-bubblegum">
+          <button onClick={deletePlan} className="text-xs text-slate-500 hover:text-danger">
             Delete this plan and its data
           </button>
         </aside>

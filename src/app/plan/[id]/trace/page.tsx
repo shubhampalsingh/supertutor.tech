@@ -36,8 +36,8 @@ export default function TracePage({ params }: { params: Promise<{ id: string }> 
         <Link href={`/plan/${id}`} className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-ink">
           <ChevronLeft className="h-4 w-4" /> Back to plan
         </Link>
-        <p className="eyebrow mt-3">Agent activity</p>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">{data.plan.goal}</h1>
+        <h1 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">Agent activity</h1>
+        <p className="mt-1 font-medium text-slate-700">{data.plan.goal}</p>
         <p className="mt-2 max-w-3xl text-slate-600">
           Each request runs through several agents. This page shows, step by step, which agent ran, what it received, what it produced and how long it took.
         </p>

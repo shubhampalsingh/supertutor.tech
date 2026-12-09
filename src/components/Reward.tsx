@@ -13,11 +13,11 @@ export function RewardNote({ reward, showToday = true }: { reward: Reward | null
         {reward.xp} XP
       </span>
       <span className="inline-flex items-center gap-1 text-slate-700">
-        <Flame className="h-4 w-4 text-sunny" aria-hidden />
+        <Flame className="h-4 w-4 text-warning" aria-hidden />
         {reward.streak}-day streak
       </span>
       {reward.goalReachedNow ? (
-        <span className="inline-flex items-center gap-1 font-medium text-mint">
+        <span className="inline-flex items-center gap-1 font-medium text-success">
           <Check className="h-4 w-4" aria-hidden /> Daily goal reached
         </span>
       ) : goalLeft > 0 ? (

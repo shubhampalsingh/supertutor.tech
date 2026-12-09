@@ -1,27 +1,39 @@
 @import "tailwindcss";
 
 /*
- * SuperTutor design tokens.
- * Legacy token names (grape, bubblegum, sunny, mint, sky, cream) are kept so
- * existing utility classes resolve to the professional palette.
+ * SuperTutor design tokens. DESIGN.md at the repo root documents how to use them.
+ * Neutrals come from Tailwind's slate scale; everything here is a named role.
  */
 @theme {
-  --color-ink: #0f172a;        /* primary text (slate-900) */
-  --color-grape: #1d4ed8;      /* brand / primary action (blue-700) */
-  --color-brand: #1d4ed8;
-  --color-brand-dark: #1e3a8a;
-  --color-bubblegum: #b91c1c;  /* error / incorrect */
-  --color-sunny: #b45309;      /* warning / needs practice */
-  --color-mint: #047857;       /* success / mastered */
-  --color-sky: #0369a1;        /* info / sources */
-  --color-cream: #f8fafc;      /* page background */
-  --color-line: #e2e8f0;       /* borders */
+  /* Text and surfaces */
+  --color-ink: #0f172a;          /* primary text (slate-900) */
+  --color-canvas: #f8fafc;       /* page background (slate-50) */
+  --color-line: #e2e8f0;         /* hairline borders (slate-200) */
+  --color-line-strong: #cbd5e1;  /* input borders, hover borders (slate-300) */
+
+  /* Brand: one blue, used for primary actions, selection and progress */
+  --color-brand: #1d4ed8;        /* blue-700 */
+  --color-brand-dark: #1e3a8a;   /* blue-900, hover/pressed */
+  --color-brand-soft: #eff6ff;   /* blue-50, selected backgrounds */
+
+  /* Status: each pairs with an icon or a word, never colour alone */
+  --color-success: #047857;      /* correct, mastered, goal reached */
+  --color-danger: #b91c1c;       /* incorrect, destructive, failed */
+  --color-warning: #b45309;      /* needs practice, due, streak flame */
+  --color-info: #0369a1;         /* sources and citations */
+
   --font-display: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-body: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  /* Motion: short, ease-out, only where it confirms a learning moment */
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+  --duration-fast: 150ms;
+  --duration-base: 220ms;
+  --duration-flip: 420ms;
 }
 
 body {
-  background: var(--color-cream);
+  background: var(--color-canvas);
   color: var(--color-ink);
   font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
@@ -31,15 +43,17 @@ body {
 h1, h2, h3, .display {
   font-family: var(--font-display);
   letter-spacing: -0.02em;
+  text-wrap: balance;
 }
 
-/* Kept for compatibility: no gradient, just the heading colour. */
-.gradient-text {
-  color: inherit;
+::selection {
+  background: #bfdbfe; /* blue-200 */
+  color: var(--color-ink);
 }
 
-.blob-bg {
-  background: var(--color-cream);
+:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
 }
 
 .card {
@@ -54,14 +68,10 @@ h1, h2, h3, .display {
   color: white;
   border-radius: 0.5rem;
   font-weight: 600;
-  transition: background-color 0.15s ease;
+  transition: background-color var(--duration-fast) ease;
 }
 .btn-primary:hover:not(:disabled) {
   background: var(--color-brand-dark);
-}
-.btn-primary:focus-visible {
-  outline: 2px solid var(--color-brand);
-  outline-offset: 2px;
 }
 .btn-primary:disabled {
   opacity: 0.45;
@@ -74,33 +84,72 @@ h1, h2, h3, .display {
   border: 1px solid var(--color-line);
   border-radius: 0.5rem;
   font-weight: 600;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  transition: background-color var(--duration-fast) ease, border-color var(--duration-fast) ease;
 }
 .btn-secondary:hover:not(:disabled) {
   background: #f1f5f9;
-  border-color: #cbd5e1;
+  border-color: var(--color-line-strong);
+}
+.btn-secondary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Segmented choice (difficulty, question count, subject). Pair with aria-pressed. */
+.choice {
+  border: 1px solid var(--color-line);
+  background: white;
+  color: #475569;
+  border-radius: 0.375rem;
+  font-weight: 500;
+  font-size: 0.875rem;
+  min-height: 2.25rem;
+  padding: 0.375rem 0.875rem;
+  transition: background-color var(--duration-fast) ease, border-color var(--duration-fast) ease, color var(--duration-fast) ease;
+}
+.choice:hover {
+  border-color: var(--color-line-strong);
+  color: var(--color-ink);
+}
+.choice[aria-pressed="true"] {
+  border-color: var(--color-brand);
+  background: var(--color-brand-soft);
+  color: var(--color-brand);
 }
 
 .input {
   width: 100%;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--color-line-strong);
   border-radius: 0.5rem;
   background: white;
   padding: 0.625rem 0.875rem;
   outline: none;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color var(--duration-fast) ease, box-shadow var(--duration-fast) ease;
+}
+.input::placeholder {
+  color: #64748b; /* slate-500, 4.7:1 on white */
 }
 .input:focus {
   border-color: var(--color-brand);
   box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.15);
 }
 
-.eyebrow {
+/* Small uppercase label for a value or a panel, never above a page heading. */
+.label-caps {
   font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: #64748b;
+}
+
+.notice {
+  border-radius: 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--color-warning) 30%, transparent);
+  background: color-mix(in srgb, var(--color-warning) 6%, white);
+  color: #334155;
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
 }
 
 .bubble-user {
@@ -114,19 +163,108 @@ h1, h2, h3, .display {
   border-radius: 0.75rem 0.75rem 0.75rem 0.25rem;
 }
 
-/* Motion kept subtle; the old bounce is disabled. */
-.animate-bounce-slow {
-  animation: none;
-}
+/* ---------- Motion ---------- */
 
 @keyframes fade-in {
   from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: translateY(0); }
 }
 .animate-pop {
-  animation: fade-in 0.2s ease-out;
+  animation: fade-in var(--duration-base) var(--ease-out-quart);
+}
+
+/* Quiz: the right answer settles in, a wrong pick gives one short shake. */
+@keyframes answer-correct {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.015); }
+  100% { transform: scale(1); }
+}
+@keyframes answer-wrong {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  60% { transform: translateX(3px); }
+}
+.answer-correct { animation: answer-correct 320ms var(--ease-out-quart); }
+.answer-wrong { animation: answer-wrong 280ms var(--ease-out-quart); }
+
+/* Check mark draws itself next to the correct option. */
+@keyframes draw {
+  from { stroke-dashoffset: 24; }
+  to { stroke-dashoffset: 0; }
+}
+.draw-check path,
+.draw-check polyline {
+  stroke-dasharray: 24;
+  animation: draw 300ms var(--ease-out-quart) 80ms both;
+}
+
+/* Flashcard: a real 3D flip between two faces. */
+.flip {
+  perspective: 1200px;
+}
+.flip-inner {
+  display: grid;
+  transform-style: preserve-3d;
+  transition: transform var(--duration-flip) var(--ease-out-quart);
+}
+.flip-inner > * {
+  grid-area: 1 / 1;
+  backface-visibility: hidden;
+}
+.flip-back {
+  transform: rotateY(180deg);
+}
+.flip[data-flipped="true"] .flip-inner {
+  transform: rotateY(180deg);
+}
+
+/* XP and streak: values rise in once, the flame warms. */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.rise { animation: rise 360ms var(--ease-out-quart) both; }
+.rise-delay-1 { animation-delay: 80ms; }
+.rise-delay-2 { animation-delay: 160ms; }
+.rise-delay-3 { animation-delay: 240ms; }
+
+@keyframes flame {
+  0% { transform: scale(0.8); opacity: 0.4; }
+  60% { transform: scale(1.15); opacity: 1; }
+  100% { transform: scale(1); }
+}
+.flame-warm {
+  transform-origin: 50% 80%;
+  animation: flame 520ms var(--ease-out-quart) 200ms both;
+}
+
+/* Progress bars fill smoothly from where they were. */
+.bar-fill {
+  transition: width 500ms var(--ease-out-quart);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-pop { animation: none; }
+  .animate-pop,
+  .answer-correct,
+  .answer-wrong,
+  .rise,
+  .flame-warm,
+  .draw-check path,
+  .draw-check polyline {
+    animation: none;
+  }
+  /* Keep the flip as a state change, drop the rotation: crossfade the faces. */
+  .flip-inner,
+  .flip[data-flipped="true"] .flip-inner {
+    transform: none;
+    transition: none;
+  }
+  .flip-inner > * {
+    backface-visibility: visible;
+    transition: opacity var(--duration-fast) linear;
+  }
+  .flip-back { transform: none; opacity: 0; }
+  .flip[data-flipped="true"] .flip-front { opacity: 0; }
+  .flip[data-flipped="true"] .flip-back { opacity: 1; }
+  .bar-fill { transition: none; }
 }

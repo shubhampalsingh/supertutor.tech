@@ -171,7 +171,6 @@ function Flashcards() {
   return (
     <div className="mx-auto max-w-2xl">
       <PageHeader
-        eyebrow="Flashcards"
         title="Flashcards"
         description="Make a deck from any topic or your own notes. Each card comes back just before you'd forget it, so a few minutes a day is enough."
       />
@@ -189,7 +188,7 @@ function Flashcards() {
             className="card flex min-h-64 w-full items-center justify-center p-8 text-center transition hover:border-slate-300"
           >
             <div>
-              <div className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-400">
+              <div className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">
                 {flipped ? "Answer" : "Question · tap to reveal"}
               </div>
               <div className="text-xl font-medium">
@@ -231,7 +230,7 @@ function Flashcards() {
               setStudyTitle(null);
               setCards([]);
             }}
-            className="mx-auto mt-4 block text-sm font-bold text-slate-400 hover:text-slate-600"
+            className="mx-auto mt-4 block text-sm font-bold text-slate-500 hover:text-slate-600"
           >
             Stop for now
           </button>
@@ -240,7 +239,7 @@ function Flashcards() {
         <>
           {summary && (
             <div className="card animate-pop mt-6 p-6">
-              <div className="flex items-center gap-2 text-sm font-medium text-mint">
+              <div className="flex items-center gap-2 text-sm font-medium text-success">
                 <Check className="h-4 w-4" aria-hidden /> Session complete
               </div>
               <h2 className="mt-1 text-xl font-semibold tracking-tight">{summary.title}</h2>
@@ -296,7 +295,7 @@ function Flashcards() {
               ))}
             </div>
             {error && (
-              <div className="rounded-lg border border-sunny/30 bg-sunny/5 px-4 py-2 text-sm">
+              <div className="rounded-lg border border-warning/30 bg-warning/5 px-4 py-2 text-sm">
                 {error}
               </div>
             )}
@@ -316,13 +315,13 @@ function Flashcards() {
                     onClick={() => openDeck(d.id)}
                     className="card flex w-full items-center gap-3 p-4 text-left transition hover:border-slate-300"
                   >
-                    <Layers className="h-5 w-5 shrink-0 text-slate-400" />
+                    <Layers className="h-5 w-5 shrink-0 text-slate-500" />
                     <div className="min-w-0">
                       <div className="truncate font-medium">{d.title}</div>
                       <div className="text-sm text-slate-500">{d.cardCount} cards</div>
                     </div>
                     {d.dueCount > 0 && (
-                      <span className="ml-auto rounded-md bg-sunny/10 px-2 py-0.5 text-xs font-medium text-sunny">
+                      <span className="ml-auto rounded-md bg-warning/10 px-2 py-0.5 text-xs font-medium text-warning">
                         {d.dueCount} due today
                       </span>
                     )}

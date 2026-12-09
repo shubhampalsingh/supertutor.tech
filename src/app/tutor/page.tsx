@@ -7,7 +7,6 @@ export default function TutorPage() {
   return (
     <div className="mx-auto max-w-3xl">
       <PageHeader
-        eyebrow="Tutor"
         title="What are you stuck on?"
         description="Ask anything, at any level. Your tutor works through it with you, one hint at a time, so the answer is yours and it sticks."
       />
