@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { signInWithGoogle } from "@/lib/actions";
 import { useRouter } from "next/navigation";
 import { ChevronRight, FileText, Loader2, Upload, X } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
@@ -154,6 +155,9 @@ export default function PlansPage() {
         <p className="mt-2 text-slate-600">
           Your plan, notes, streak and progress are saved to your account, so you can pick up exactly where you left off.
         </p>
+        <form action={signInWithGoogle.bind(null, "/plan")} className="mt-5">
+          <button className="btn-primary px-5 py-2.5 text-sm">Sign in with Google</button>
+        </form>
       </div>
     );
   }
@@ -161,7 +165,6 @@ export default function PlansPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Study plans"
         title="What are you working towards?"
         description="Describe your goal and get a topic-by-topic roadmap in about 30 seconds. Each topic is taught from your notes, checked with a short quiz, and the plan adjusts as you go."
       />
@@ -216,7 +219,7 @@ export default function PlansPage() {
                     )}
                   </p>
                 </div>
-                <ChevronRight className="h-4 w-4 shrink-0 text-slate-300 group-hover:text-slate-500" />
+                <ChevronRight className="h-4 w-4 shrink-0 text-slate-400 group-hover:text-slate-500" />
               </Link>
             </li>
           ))}
@@ -321,13 +324,13 @@ export default function PlansPage() {
               {docs.map((d) => (
                 <li key={d.key} className="flex items-start gap-2 px-3 py-2 text-sm">
                   {d.status === "reading" ? (
-                    <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-slate-400" />
+                    <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-slate-500" />
                   ) : (
-                    <FileText className={`mt-0.5 h-4 w-4 shrink-0 ${d.status === "error" ? "text-bubblegum" : "text-slate-400"}`} />
+                    <FileText className={`mt-0.5 h-4 w-4 shrink-0 ${d.status === "error" ? "text-danger" : "text-slate-500"}`} />
                   )}
                   <div className="min-w-0 flex-1">
                     <div className="truncate">{d.name}</div>
-                    <div className={`text-xs ${d.status === "error" ? "text-bubblegum" : "text-slate-500"}`}>
+                    <div className={`text-xs ${d.status === "error" ? "text-danger" : "text-slate-500"}`}>
                       {d.status === "reading"
                         ? "Reading…"
                         : d.status === "error"
@@ -339,7 +342,7 @@ export default function PlansPage() {
                     type="button"
                     onClick={() => setDocs((ds) => ds.filter((x) => x.key !== d.key))}
                     aria-label={`Remove ${d.name}`}
-                    className="shrink-0 rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-bubblegum"
+                    className="shrink-0 rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-danger"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -367,7 +370,7 @@ export default function PlansPage() {
             </button>
           )}
         </div>
-        {error && <p className="text-sm text-bubblegum">{error}</p>}
+        {error && <p className="text-sm text-danger">{error}</p>}
         <button disabled={busy || reading || goal.trim().length < 3} className="btn-primary w-full py-2.5">
           {busy ? "Building your plan, about 30 seconds…" : reading ? "Reading your files…" : "Build my plan"}
         </button>

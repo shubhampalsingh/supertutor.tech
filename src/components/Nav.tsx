@@ -40,7 +40,7 @@ export async function Nav() {
                 <span className="hidden md:inline">Today</span>
                 {streak && (
                   <span className="flex items-center gap-0.5 tabular-nums">
-                    <Flame className={`h-3.5 w-3.5 ${streak.studiedToday ? "text-sunny" : "text-slate-400"}`} aria-hidden />
+                    <Flame className={`h-3.5 w-3.5 ${streak.studiedToday ? "text-warning" : "text-slate-500"}`} aria-hidden />
                     {streak.days}
                   </span>
                 )}

@@ -23,11 +23,11 @@ const WORKFLOW: Record<string, string> = {
 const AGENT_CLS: Record<string, string> = {
   Orchestrator: "bg-slate-900 text-white",
   "Learner Profiling": "bg-violet-50 text-violet-800 ring-1 ring-violet-200",
-  "Study Material Retrieval": "bg-sky/10 text-sky ring-1 ring-sky/20",
+  "Study Material Retrieval": "bg-info/10 text-info ring-1 ring-info/20",
   "Learning Planner": "bg-indigo-50 text-indigo-800 ring-1 ring-indigo-200",
   Teaching: "bg-brand/10 text-brand ring-1 ring-brand/20",
-  Assessment: "bg-sunny/10 text-sunny ring-1 ring-sunny/20",
-  "Progress and Revision": "bg-mint/10 text-mint ring-1 ring-mint/20",
+  Assessment: "bg-warning/10 text-warning ring-1 ring-warning/20",
+  "Progress and Revision": "bg-success/10 text-success ring-1 ring-success/20",
   "Quality and Safety": "bg-rose-50 text-rose-800 ring-1 ring-rose-200",
 };
 
@@ -67,7 +67,7 @@ export function TraceView({ runs, empty }: { runs: Run[]; empty: string }) {
                 >
                   <div className="font-medium">{WORKFLOW[r.workflow] ?? r.workflow}</div>
                   {r.topic && <div className="truncate text-xs text-slate-600">{r.topic}</div>}
-                  <div className="text-xs text-slate-400">
+                  <div className="text-xs text-slate-500">
                     {new Date(r.startedAt).toLocaleString()} · {r.steps.length} steps
                   </div>
                 </button>
@@ -82,12 +82,12 @@ export function TraceView({ runs, empty }: { runs: Run[]; empty: string }) {
                   {WORKFLOW[run.workflow] ?? run.workflow}
                   {run.topic && <span className="font-normal text-slate-500"> · {run.topic}</span>}
                 </h2>
-                <span className="font-mono text-xs text-slate-400">run {run.runId.slice(0, 8)}</span>
+                <span className="font-mono text-xs text-slate-500">run {run.runId.slice(0, 8)}</span>
               </div>
               <ol className="mt-3 flex flex-wrap items-center gap-1.5 text-xs">
                 {run.steps.map((s, i) => (
                   <li key={s.seq} className="flex items-center gap-1.5">
-                    {i > 0 && <span className="text-slate-400">→</span>}
+                    {i > 0 && <span className="text-slate-500">→</span>}
                     <span className={`rounded-md px-2 py-0.5 font-medium ${AGENT_CLS[s.agent] ?? "bg-slate-100 text-slate-700"}`}>{s.agent}</span>
                   </li>
                 ))}
@@ -101,15 +101,15 @@ export function TraceView({ runs, empty }: { runs: Run[]; empty: string }) {
                     <span className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-600">{i + 1}</span>
                     <span className={`rounded-md px-2 py-0.5 text-xs font-medium ${AGENT_CLS[s.agent] ?? "bg-slate-100 text-slate-700"}`}>{s.agent}</span>
                     <span className="font-medium">{s.action}</span>
-                    <span className="ml-auto text-xs text-slate-400">{ms(s.durationMs)}</span>
+                    <span className="ml-auto text-xs text-slate-500">{ms(s.durationMs)}</span>
                   </div>
                   <div className="mt-4 grid gap-4 md:grid-cols-2">
                     <div>
-                      <h3 className="eyebrow mb-1.5">Input</h3>
+                      <h3 className="label-caps mb-1.5">Input</h3>
                       <Json value={s.input} />
                     </div>
                     <div>
-                      <h3 className="eyebrow mb-1.5">Output</h3>
+                      <h3 className="label-caps mb-1.5">Output</h3>
                       <Json value={s.output} />
                     </div>
                   </div>

@@ -20,10 +20,9 @@ export default function ActivityPage() {
   return (
     <div className="pb-16">
       <div className="border-b border-line pt-8 pb-6">
-        <p className="eyebrow">Agent activity</p>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">Tutor, Solve, Practice and Flashcards</h1>
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Agent activity</h1>
         <p className="mt-2 max-w-3xl text-slate-600">
-          Each request runs through several agents. This page shows, step by step, which agent ran, what it received, what it
+          Tutor, Solve, Practice and Flashcards. Each request runs through several agents. This page shows, step by step, which agent ran, what it received, what it
           produced and how long it took, including the passages taken from your files. Study plan activity is on each plan.
         </p>
       </div>

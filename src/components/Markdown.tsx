@@ -21,7 +21,7 @@ export function Markdown({ text, onCite }: { text: string; onCite?: (ref: string
       while (i < lines.length && !lines[i].startsWith("```")) code.push(lines[i++]);
       i++;
       blocks.push(
-        <pre key={key++} className="my-3 overflow-x-auto rounded-xl bg-ink/90 p-3 text-sm text-cream">
+        <pre key={key++} className="my-3 overflow-x-auto rounded-xl bg-ink/90 p-3 text-sm text-canvas">
           <code>{code.join("\n")}</code>
         </pre>
       );
@@ -87,7 +87,7 @@ function inline(text: string, onCite?: (ref: string) => void): ReactNode {
               key={r}
               type="button"
               onClick={() => onCite?.(r)}
-              className="mx-0.5 rounded-lg bg-sky/15 px-1.5 text-xs font-bold text-sky hover:bg-sky/25"
+              className="mx-0.5 rounded-lg bg-info/15 px-1.5 text-xs font-bold text-info hover:bg-info/25"
               title="Show source"
             >
               {r}

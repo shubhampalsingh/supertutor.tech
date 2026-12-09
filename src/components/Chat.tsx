@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ImagePlus, MessagesSquare, X } from "lucide-react";
+import { ArrowUp, ImagePlus, Loader2, MessagesSquare, X } from "lucide-react";
 import { encodeImage, type EncodedImage } from "@/lib/clientImage";
 import { StudyFiles } from "@/components/StudyFiles";
+import { Markdown } from "@/components/Markdown";
 
 type Msg = {
   role: "user" | "assistant";
@@ -44,7 +45,8 @@ export function Chat({
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    bottomRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "end" });
   }, [messages, busy]);
 
   async function send(text: string, image: EncodedImage | null) {
@@ -124,18 +126,19 @@ export function Chat({
   }
 
   return (
-    <div className="flex h-[calc(100dvh-180px)] min-h-[420px] flex-col">
+    <div className="flex h-[calc(100dvh-21rem)] min-h-[440px] flex-col">
       {allowSubjects && messages.length === 0 && (
-        <div className="mb-3 flex flex-wrap gap-2">
+        <div role="group" aria-labelledby="subject-label" className="mb-3 flex flex-wrap items-center gap-2">
+          <span id="subject-label" className="mr-1 text-sm text-slate-600">
+            Subject <span className="text-slate-500">(optional)</span>
+          </span>
           {SUBJECTS.map((s) => (
             <button
               key={s}
+              type="button"
+              aria-pressed={subject === s}
               onClick={() => setSubject(subject === s ? undefined : s)}
-              className={`rounded-md border px-3 py-1 text-sm font-medium transition ${
-                subject === s
-                  ? "border-brand bg-brand text-white"
-                  : "border-line bg-white text-slate-600 hover:border-slate-300"
-              }`}
+              className="choice"
             >
               {s}
             </button>
@@ -147,11 +150,17 @@ export function Chat({
         <StudyFiles selected={materialIds} onChange={setMaterialIds} purpose={filesPurpose} collapsible />
       </div>
 
-      <div className="card flex-1 space-y-4 overflow-y-auto p-4">
+      <div
+        role="log"
+        aria-live="polite"
+        aria-busy={busy}
+        aria-label="Conversation"
+        className="card flex-1 space-y-4 overflow-y-auto p-4 sm:p-5"
+      >
         {messages.length === 0 && (
           <div className="flex h-full flex-col items-center justify-center text-center">
             <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-100 text-slate-500">
-              <MessagesSquare className="h-5 w-5" />
+              <MessagesSquare className="h-5 w-5" aria-hidden />
             </span>
             <p className="mt-3 max-w-sm whitespace-pre-line text-sm text-slate-600">{greeting}</p>
           </div>
@@ -159,29 +168,33 @@ export function Chat({
         {messages.map((m, i) => (
           <div
             key={i}
-            className={`animate-pop flex ${m.role === "user" ? "justify-end" : "justify-start"}`}
+            className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}
           >
             <div
-              className={`max-w-[85%] px-4 py-3 ${
+              className={`max-w-[85%] px-4 py-3 leading-relaxed ${
                 m.role === "user" ? "bubble-user" : "bubble-ai"
               }`}
             >
+              <span className="sr-only">{m.role === "user" ? "You said:" : "Tutor:"}</span>
               {m.previewUrl && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={m.previewUrl}
-                  alt="uploaded problem"
+                  alt="Your uploaded photo"
                   className="mb-2 max-h-52 rounded-xl"
                 />
               )}
-              <div className="whitespace-pre-wrap">
-                {m.content ||
-                  (m.role === "assistant" && busy && i === messages.length - 1 ? (
-                    <span className="text-slate-400">Thinking…</span>
-                  ) : (
-                    m.content
-                  ))}
-              </div>
+              {m.role === "user" ? (
+                <div className="whitespace-pre-wrap">{m.content}</div>
+              ) : m.content ? (
+                <div className="max-w-[70ch] text-[15px]">
+                  <Markdown text={m.content} />
+                </div>
+              ) : busy && i === messages.length - 1 ? (
+                <span className="inline-flex items-center gap-2 text-sm text-slate-500">
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Thinking
+                </span>
+              ) : null}
             </div>
           </div>
         ))}
@@ -189,7 +202,7 @@ export function Chat({
       </div>
 
       {error && (
-        <div className="animate-pop mt-2 rounded-lg border border-sunny/30 bg-sunny/5 px-4 py-2 text-sm text-slate-700">
+        <div role="alert" className="notice mt-2">
           {error}
         </div>
       )}
@@ -197,11 +210,11 @@ export function Chat({
       {pendingImage && (
         <div className="mt-2 flex items-center gap-2 rounded-lg border border-line bg-white px-3 py-2">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={pendingImage.previewUrl} alt="preview" className="h-12 rounded-lg" />
+          <img src={pendingImage.previewUrl} alt="Photo to send" className="h-12 rounded-md" />
           <span className="text-sm text-slate-600">Photo attached</span>
           <button
             onClick={() => setPendingImage(null)}
-            className="ml-auto rounded-md p-1 text-slate-500 hover:bg-slate-100"
+            className="ml-auto flex h-8 w-8 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-ink"
             aria-label="Remove photo"
           >
             <X className="h-4 w-4" />
@@ -210,13 +223,13 @@ export function Chat({
       )}
 
       <form
-        className="mt-2 flex items-end gap-2"
+        className="sticky bottom-0 -mx-1 mt-2 flex items-end gap-2 bg-canvas px-1 py-2"
         onSubmit={(e) => {
           e.preventDefault();
           send(input, pendingImage);
         }}
       >
-        <input type="file" accept="image/*" hidden ref={fileRef} onChange={onPickFile} />
+        <input type="file" accept="image/*" hidden ref={fileRef} onChange={onPickFile} tabIndex={-1} />
         <button
           type="button"
           title="Attach a photo"
@@ -224,16 +237,35 @@ export function Chat({
           aria-label="Attach a photo"
           className="btn-secondary flex h-[42px] w-[42px] shrink-0 items-center justify-center"
         >
-          <ImagePlus className="h-4 w-4" />
+          <ImagePlus className="h-4 w-4" aria-hidden />
         </button>
+        <label htmlFor={`${mode}-message`} className="sr-only">
+          Your message
+        </label>
         <input
+          id={`${mode}-message`}
+          autoComplete="off"
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder={placeholder}
           className="input min-w-0 flex-1"
         />
-        <button type="submit" disabled={busy || (!input.trim() && !pendingImage)} className="btn-primary h-[42px] px-5">
-          {busy ? "…" : "Send"}
+        <button
+          type="submit"
+          disabled={busy || (!input.trim() && !pendingImage)}
+          className="btn-primary inline-flex h-[42px] shrink-0 items-center gap-1.5 px-4 sm:px-5"
+        >
+          {busy ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+              <span className="hidden sm:inline">Sending</span>
+            </>
+          ) : (
+            <>
+              <ArrowUp className="h-4 w-4 sm:hidden" aria-hidden />
+              <span className="sr-only sm:not-sr-only">Send</span>
+            </>
+          )}
         </button>
       </form>
     </div>

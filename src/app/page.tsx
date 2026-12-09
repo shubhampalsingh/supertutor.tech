@@ -63,11 +63,11 @@ function TodayPreview() {
     <div className="card overflow-hidden" aria-hidden>
       <div className="flex items-center justify-between border-b border-line px-5 py-3">
         <div>
-          <div className="eyebrow">Today</div>
+          <div className="label-caps">Today</div>
           <div className="text-sm font-semibold">Good evening, Priya</div>
         </div>
         <span className="inline-flex items-center gap-1 rounded-md border border-line px-2 py-1 text-xs font-medium">
-          <Flame className="h-3.5 w-3.5 text-sunny" /> 12
+          <Flame className="h-3.5 w-3.5 text-warning" /> 12
         </span>
       </div>
       <div className="px-5 py-4">
@@ -102,15 +102,15 @@ function TodayPreview() {
 
 function ProductPreview() {
   const topics = [
-    { t: "Variables and data types", m: 92, s: "Mastered", c: "text-mint bg-mint/10" },
-    { t: "Control flow and loops", m: 64, s: "Needs practice", c: "text-sunny bg-sunny/10" },
+    { t: "Variables and data types", m: 92, s: "Mastered", c: "text-success bg-success/10" },
+    { t: "Control flow and loops", m: 64, s: "Needs practice", c: "text-warning bg-warning/10" },
     { t: "Functions and scope", m: 0, s: "Up next", c: "text-slate-600 bg-slate-100" },
   ];
   return (
     <div className="card overflow-hidden" aria-hidden>
       <div className="flex items-center justify-between border-b border-line px-5 py-3">
         <div>
-          <div className="eyebrow">Study plan</div>
+          <div className="label-caps">Study plan</div>
           <div className="text-sm font-semibold">Python for data analysis</div>
         </div>
         <span className="rounded-md bg-slate-100 px-2 py-1 text-xs font-medium text-slate-600">1 of 6 mastered</span>
@@ -130,10 +130,10 @@ function ProductPreview() {
       </ul>
       <div className="border-t border-line bg-slate-50 px-5 py-4 text-sm">
         <div className="flex items-start gap-2 text-slate-700">
-          <Quote className="mt-0.5 h-4 w-4 shrink-0 text-sky" />
+          <Quote className="mt-0.5 h-4 w-4 shrink-0 text-info" />
           <p>
             A <span className="font-medium">for</span> loop repeats a block once per item in a sequence
-            <span className="ml-1 rounded bg-sky/10 px-1 text-xs font-semibold text-sky">S2</span>
+            <span className="ml-1 rounded bg-info/10 px-1 text-xs font-semibold text-info">S2</span>
           </p>
         </div>
         <div className="mt-1.5 pl-6 text-xs text-slate-500">Lecture 3 notes, page 4</div>
@@ -151,7 +151,7 @@ export default async function Home() {
     <div>
       <section className="grid items-center gap-12 pt-16 pb-20 lg:grid-cols-[1.1fr_1fr] lg:pt-24">
         <div>
-          <p className="eyebrow text-brand">Your personal tutor</p>
+          <p className="label-caps text-brand">Your personal tutor</p>
           <h1 className="mt-3 text-4xl font-semibold leading-[1.1] tracking-tight sm:text-5xl">
             Know exactly what to study today. Remember it on exam day.
           </h1>
@@ -193,7 +193,7 @@ export default async function Home() {
         <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {steps.map((s) => (
             <li key={s.n} className="card p-5">
-              <div className="font-mono text-sm text-slate-400">{s.n}</div>
+              <div className="font-mono text-sm text-slate-500">{s.n}</div>
               <div className="mt-2 font-semibold">{s.title}</div>
               <p className="mt-1 text-sm text-slate-600">{s.desc}</p>
             </li>
@@ -205,7 +205,7 @@ export default async function Home() {
       <section className="border-t border-line py-16">
         <div className="grid items-center gap-10 lg:grid-cols-[1fr_1fr]">
           <div>
-            <p className="eyebrow text-brand">A habit that sticks</p>
+            <p className="label-caps text-brand">A habit that sticks</p>
             <h2 className="mt-2 text-2xl font-semibold tracking-tight">Open it, see your next step, done in fifteen minutes.</h2>
             <p className="mt-3 leading-relaxed text-slate-600">
               No deciding what to revise. Every day, Today lines up the one thing that moves you forward most: a review
@@ -247,7 +247,7 @@ export default async function Home() {
       <section className="border-t border-line py-16">
         <div className="grid gap-8 md:grid-cols-2">
           <div className="flex gap-4">
-            <ShieldCheck className="mt-1 h-6 w-6 shrink-0 text-mint" />
+            <ShieldCheck className="mt-1 h-6 w-6 shrink-0 text-success" />
             <div>
               <h2 className="text-lg font-semibold">Answers you can check</h2>
               <p className="mt-2 leading-relaxed text-slate-600">

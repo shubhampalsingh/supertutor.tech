@@ -7,7 +7,6 @@ export default function SolvePage() {
   return (
     <div className="mx-auto max-w-3xl">
       <PageHeader
-        eyebrow="Problem solver"
         title="Snap a problem, see every step"
         description="Take a photo of a question, or type it out. You get a clear, numbered walkthrough, and you can ask about any step you want to understand better."
       />
