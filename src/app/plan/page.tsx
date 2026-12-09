@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { signInWithGoogle } from "@/lib/actions";
 import { useRouter } from "next/navigation";
 import { ChevronRight, FileText, Loader2, Upload, X } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
@@ -154,6 +155,9 @@ export default function PlansPage() {
         <p className="mt-2 text-slate-600">
           Your plan, notes, streak and progress are saved to your account, so you can pick up exactly where you left off.
         </p>
+        <form action={signInWithGoogle.bind(null, "/plan")} className="mt-5">
+          <button className="btn-primary px-5 py-2.5 text-sm">Sign in with Google</button>
+        </form>
       </div>
     );
   }

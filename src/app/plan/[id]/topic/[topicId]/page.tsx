@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Markdown } from "@/components/Markdown";
 import { RewardNote } from "@/components/Reward";
 import type { Reward } from "@/lib/habits";
-import { ArrowRight, ChevronLeft, Flag, HelpCircle, ThumbsUp, X } from "lucide-react";
+import { ArrowRight, Check, ChevronLeft, Flag, HelpCircle, ThumbsUp, X } from "lucide-react";
 
 type Source = { ref: string; title: string; page: number | null; snippet: string };
 type Msg = { role: "user" | "assistant"; content: string; sources?: Source[] };
@@ -184,7 +184,7 @@ function Lesson({
   return (
     <div className="mt-6">
       {mode === "reteach" && (
-        <div className="mb-4 rounded-lg border border-warning/20 bg-warning/5 px-4 py-2.5 text-sm text-slate-700">
+        <div className="notice mb-4">
           A fresh angle on this topic, focused on the parts your last quiz flagged. Different examples, smaller steps.
         </div>
       )}
@@ -250,7 +250,7 @@ function Lesson({
               [{openSource.ref}] {openSource.title}
               {openSource.page ? `, page ${openSource.page}` : ""}
             </span>
-            <button onClick={() => setOpenSource(null)} aria-label="Close source" className="rounded p-0.5 text-slate-500 hover:bg-slate-100">
+            <button onClick={() => setOpenSource(null)} aria-label="Close source" className="flex h-8 w-8 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-ink">
               <X className="h-4 w-4" />
             </button>
           </div>
@@ -386,27 +386,39 @@ function TopicQuiz({ planId, topicId, onReteach }: { planId: string; topicId: st
             <div className="mt-3 grid gap-2">
               {q.options.map((o, j) => {
                 const picked = answers[i] === j;
-                let cls = "border-line hover:bg-slate-50";
+                let cls = "border-line hover:border-line-strong hover:bg-slate-50";
+                let mark: React.ReactNode = String.fromCharCode(65 + j);
+                let letter = "text-slate-500";
                 if (r) {
-                  if (j === r.answerIndex) cls = "border-success bg-success/10";
-                  else if (picked) cls = "border-danger bg-danger/10";
-                  else cls = "border-line opacity-60";
-                } else if (picked) cls = "border-brand bg-brand/5 ring-1 ring-brand";
+                  if (j === r.answerIndex) {
+                    cls = `border-success bg-success/5 ${picked ? "answer-correct" : ""}`;
+                    letter = "text-success";
+                    mark = <Check className="draw-check h-4 w-4" strokeWidth={3} aria-hidden />;
+                  } else if (picked) {
+                    cls = "border-danger bg-danger/5 answer-wrong";
+                    letter = "text-danger";
+                    mark = <X className="h-4 w-4" strokeWidth={3} aria-hidden />;
+                  } else cls = "border-line opacity-60";
+                } else if (picked) {
+                  cls = "border-brand bg-brand-soft ring-1 ring-brand";
+                  letter = "text-brand";
+                }
                 return (
                   <button
                     key={j}
                     disabled={!!grade}
+                    aria-pressed={picked}
                     onClick={() => setAnswers((a) => a.map((x, k) => (k === i ? j : x)))}
-                    className={`flex items-start gap-3 rounded-lg border px-4 py-2.5 text-left text-sm transition-colors ${cls}`}
+                    className={`flex items-start gap-3 rounded-lg border px-4 py-2.5 text-left text-sm transition-colors duration-150 disabled:cursor-default ${cls}`}
                   >
-                    <span className="font-medium text-slate-500">{String.fromCharCode(65 + j)}</span>
+                    <span className={`flex w-4 shrink-0 justify-center pt-px font-semibold ${letter}`}>{mark}</span>
                     <span>{o}</span>
                   </button>
                 );
               })}
             </div>
             {r && (
-              <div className={`mt-3 rounded-lg border-l-2 bg-slate-50 p-3 text-sm ${r.correct ? "border-success" : "border-danger"}`}>
+              <div className="animate-pop mt-3 rounded-lg border border-line bg-slate-50 p-3 text-sm leading-relaxed">
                 <span className={`font-medium ${r.correct ? "text-success" : "text-danger"}`}>{r.correct ? "Correct." : "Not quite."}</span> {r.explanation}
                 <div className="mt-1 text-xs text-slate-500">Concept: {r.concept}</div>
                 {r.source && (
@@ -420,7 +432,11 @@ function TopicQuiz({ planId, topicId, onReteach }: { planId: string; topicId: st
           </div>
         );
       })}
-      {error && <p className="font-medium text-danger">{error}</p>}
+      {error && (
+        <p role="alert" className="font-medium text-danger">
+          {error}
+        </p>
+      )}
       {!grade ? (
         <button onClick={submit} disabled={busy || answers.some((a) => a < 0)} className="btn-primary w-full py-2.5">
           {busy ? "Marking…" : answers.some((a) => a < 0) ? `${answers.filter((a) => a < 0).length} left to answer` : "Check my answers"}

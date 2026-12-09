@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Check, Layers, RefreshCw } from "lucide-react";
+import { Check, Layers, Loader2, RefreshCw, RotateCcw } from "lucide-react";
 import { RewardNote } from "@/components/Reward";
 import type { Reward } from "@/lib/habits";
 import { PageHeader } from "@/components/PageHeader";
@@ -168,6 +168,33 @@ function Flashcards() {
     }
   }
 
+  const studying = studyTitle !== null && cards.length > 0;
+  const flipRef = useRef<HTMLButtonElement>(null);
+
+  // Space or Enter turns the card; 1, 2, 3 rate it once it's turned.
+  useEffect(() => {
+    if (!studying) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
+      if (!flipped && (e.key === " " || e.key === "Enter") && t?.tagName !== "BUTTON") {
+        e.preventDefault();
+        setFlipped(true);
+      } else if (flipped && ["1", "2", "3"].includes(e.key)) {
+        e.preventDefault();
+        rate((["again", "good", "easy"] as const)[Number(e.key) - 1]);
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  // Keep focus on the card as you move through the deck.
+  useEffect(() => {
+    if (studying) flipRef.current?.focus({ preventScroll: true });
+  }, [studying, idx]);
+
   return (
     <div className="mx-auto max-w-2xl">
       <PageHeader
@@ -175,54 +202,74 @@ function Flashcards() {
         description="Make a deck from any topic or your own notes. Each card comes back just before you'd forget it, so a few minutes a day is enough."
       />
 
-      {studyTitle && cards.length > 0 ? (
-        <div className="animate-pop mt-6">
-          <div className="mb-2 flex items-center justify-between text-sm font-bold text-slate-500">
-            <span>{studyTitle}</span>
-            <span>
-              {idx + 1} / {cards.length}
+      {studying ? (
+        <section className="mt-6" aria-label={studyTitle ?? "Study"}>
+          <div className="mb-2 flex items-baseline justify-between gap-4 text-sm text-slate-500">
+            <span className="min-w-0 truncate font-medium text-slate-600">{studyTitle}</span>
+            <span className="shrink-0 tabular-nums">
+              Card {idx + 1} of {cards.length}
             </span>
           </div>
-          <button
-            onClick={() => setFlipped(!flipped)}
-            className="card flex min-h-64 w-full items-center justify-center p-8 text-center transition hover:border-slate-300"
+          <div
+            role="progressbar"
+            aria-label="Deck progress"
+            aria-valuemin={0}
+            aria-valuemax={cards.length}
+            aria-valuenow={idx}
+            className="mb-4 h-1.5 overflow-hidden rounded-full bg-slate-100"
           >
-            <div>
-              <div className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">
-                {flipped ? "Answer" : "Question · tap to reveal"}
+            <div className="bar-fill h-full rounded-full bg-brand" style={{ width: `${(idx / cards.length) * 100}%` }} />
+          </div>
+
+          <button
+            ref={flipRef}
+            key={idx}
+            type="button"
+            onClick={() => setFlipped(!flipped)}
+            aria-label={flipped ? "Answer shown. Turn back to the question" : "Turn the card to see the answer"}
+            data-flipped={flipped}
+            className="flip block w-full rounded-xl text-left"
+          >
+            <div className="flip-inner">
+              <div className="flip-front card flex min-h-64 flex-col p-6 sm:p-8" aria-hidden={flipped}>
+                <span className="label-caps">Question</span>
+                <span className="my-auto py-6 text-center text-xl font-medium leading-snug text-balance">{cards[idx].front}</span>
+                <span className="text-center text-sm text-slate-500">Tap or press Space to turn over</span>
               </div>
-              <div className="text-xl font-medium">
-                {flipped ? cards[idx].back : cards[idx].front}
+              <div className="flip-back card flex min-h-64 flex-col border-brand/30 p-6 sm:p-8" aria-hidden={!flipped}>
+                <span className="label-caps text-brand">Answer</span>
+                <span className="my-auto py-6 text-center text-xl font-medium leading-snug text-balance">{cards[idx].back}</span>
+                <span className="inline-flex items-center justify-center gap-1 text-sm text-slate-500">
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden /> Turn back
+                </span>
               </div>
             </div>
           </button>
+          <p className="sr-only" aria-live="polite">
+            {flipped ? `Answer: ${cards[idx].back}` : ""}
+          </p>
+
           {flipped ? (
-            <div className="mt-4 grid grid-cols-3 gap-2">
-              <button
-                onClick={() => rate("again")}
-                className="btn-secondary py-2.5"
-              >
-                Again
-                <span className="block text-xs font-normal text-slate-500">in 10 min</span>
-              </button>
-              <button
-                onClick={() => rate("good")}
-                className="btn-secondary py-2.5"
-              >
-                Got it
-                <span className="block text-xs font-normal text-slate-500">see it later</span>
-              </button>
-              <button
-                onClick={() => rate("easy")}
-                className="btn-secondary py-2.5"
-              >
-                Easy
-                <span className="block text-xs font-normal text-slate-500">much later</span>
-              </button>
+            <div role="group" aria-label="How well did you know it?" className="animate-pop mt-4 grid grid-cols-3 gap-2">
+              {(
+                [
+                  ["again", "Again", "in 10 min"],
+                  ["good", "Got it", "see it later"],
+                  ["easy", "Easy", "much later"],
+                ] as const
+              ).map(([r, label, hint], n) => (
+                <button key={r} onClick={() => rate(r)} className="btn-secondary px-2 py-2.5">
+                  {label}
+                  <span className="block text-xs font-normal text-slate-500">
+                    {hint}
+                    <span className="hidden sm:inline"> · {n + 1}</span>
+                  </span>
+                </button>
+              ))}
             </div>
           ) : (
-            <p className="mt-4 text-center text-sm text-slate-500">
-              Say the answer in your head first, then tap the card. Trying to recall is what makes it stick.
+            <p className="mt-4 text-center text-sm text-slate-600">
+              Say the answer in your head first, then turn the card. Trying to recall is what makes it stick.
             </p>
           )}
           <button
@@ -230,15 +277,15 @@ function Flashcards() {
               setStudyTitle(null);
               setCards([]);
             }}
-            className="mx-auto mt-4 block text-sm font-bold text-slate-500 hover:text-slate-600"
+            className="mx-auto mt-5 block rounded-md px-3 py-1.5 text-sm font-medium text-slate-500 hover:bg-slate-100 hover:text-ink"
           >
             Stop for now
           </button>
-        </div>
+        </section>
       ) : (
         <>
           {summary && (
-            <div className="card animate-pop mt-6 p-6">
+            <div className="card animate-pop mt-6 p-6" role="status">
               <div className="flex items-center gap-2 text-sm font-medium text-success">
                 <Check className="h-4 w-4" aria-hidden /> Session complete
               </div>
@@ -262,14 +309,17 @@ function Flashcards() {
                 <div className="text-sm text-slate-500">About {Math.max(2, Math.ceil(totalDue * 0.4))} minutes across all your decks.</div>
               </div>
               <button onClick={reviewDue} className="btn-primary inline-flex shrink-0 items-center gap-1.5 px-4 py-2 text-sm">
-                <RefreshCw className="h-4 w-4" /> Review now
+                <RefreshCw className="h-4 w-4" aria-hidden /> Review now
               </button>
             </div>
           )}
-          <form onSubmit={generate} className="card animate-pop mt-6 space-y-5 p-6">
+          <form onSubmit={generate} className="card mt-6 space-y-5 p-5 sm:p-6">
             <div>
-              <label className="mb-1.5 block text-sm font-medium">What should the cards cover?</label>
+              <label htmlFor="deck-topic" className="mb-1.5 block text-sm font-medium">
+                What should the cards cover?
+              </label>
               <input
+                id="deck-topic"
                 value={topic}
                 onChange={(e) => setTopic(e.target.value)}
                 placeholder={materialIds.length ? "Optional with files. For example: week 3 only" : "For example: French irregular verbs, or key terms in week 4"}
@@ -277,29 +327,29 @@ function Flashcards() {
               />
             </div>
             <StudyFiles selected={materialIds} onChange={setMaterialIds} purpose="Pick your notes or slides and the cards cover their key ideas, each pointing to its passage." />
-            <div className="flex items-center gap-2">
-              <label className="mr-1 text-sm font-medium">Cards</label>
+            <div role="group" aria-labelledby="deck-count" className="flex items-center gap-2">
+              <span id="deck-count" className="mr-1 text-sm font-medium">
+                Cards
+              </span>
               {[5, 10, 15, 20].map((n) => (
                 <button
                   type="button"
                   key={n}
+                  aria-pressed={count === n}
                   onClick={() => setCount(n)}
-                  className={`rounded-md border px-3.5 py-1.5 text-sm font-medium ${
-                    count === n
-                      ? "border-brand bg-brand text-white"
-                      : "border-line bg-white text-slate-600"
-                  }`}
+                  className="choice tabular-nums"
                 >
                   {n}
                 </button>
               ))}
             </div>
             {error && (
-              <div className="rounded-lg border border-warning/30 bg-warning/5 px-4 py-2 text-sm">
+              <div role="alert" className="notice">
                 {error}
               </div>
             )}
-            <button disabled={busy || !canGenerate} className="btn-primary w-full py-2.5">
+            <button disabled={busy || !canGenerate} className="btn-primary inline-flex w-full items-center justify-center gap-2 py-2.5">
+              {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
               {busy ? "Making your cards…" : "Make deck"}
             </button>
           </form>
@@ -315,13 +365,13 @@ function Flashcards() {
                     onClick={() => openDeck(d.id)}
                     className="card flex w-full items-center gap-3 p-4 text-left transition hover:border-slate-300"
                   >
-                    <Layers className="h-5 w-5 shrink-0 text-slate-500" />
+                    <Layers className="h-5 w-5 shrink-0 text-slate-500" aria-hidden />
                     <div className="min-w-0">
                       <div className="truncate font-medium">{d.title}</div>
                       <div className="text-sm text-slate-500">{d.cardCount} cards</div>
                     </div>
                     {d.dueCount > 0 && (
-                      <span className="ml-auto rounded-md bg-warning/10 px-2 py-0.5 text-xs font-medium text-warning">
+                      <span className="ml-auto shrink-0 rounded-md bg-warning/10 px-2 py-0.5 text-xs font-medium text-warning">
                         {d.dueCount} due today
                       </span>
                     )}

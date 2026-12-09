@@ -26,9 +26,9 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body className={`${inter.variable} min-h-screen antialiased`}>
+      <body className={`${inter.variable} flex min-h-screen flex-col antialiased`}>
         <Nav />
-        <main className="mx-auto max-w-6xl px-4 pb-20 sm:px-6">{children}</main>
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-20 sm:px-6">{children}</main>
         <footer className="border-t border-line bg-white">
           <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-8 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <span>

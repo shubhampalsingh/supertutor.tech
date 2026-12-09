@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { signInWithGoogle } from "@/lib/actions";
 import {
   ArrowRight,
   Award,
@@ -84,7 +85,12 @@ function streakLine(d: Progress) {
 }
 
 function GoalRing({ value, target }: { value: number; target: number }) {
-  const pct = Math.min(1, value / target);
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setShown(Math.min(1, value / target)));
+    return () => cancelAnimationFrame(id);
+  }, [value, target]);
+  const pct = shown;
   const r = 34;
   const c = 2 * Math.PI * r;
   return (
@@ -100,7 +106,8 @@ function GoalRing({ value, target }: { value: number; target: number }) {
         strokeLinecap="round"
         strokeDasharray={c}
         strokeDashoffset={c * (1 - pct)}
-        className="transition-[stroke-dashoffset] duration-700"
+        style={{ transition: "stroke-dashoffset 700ms var(--ease-out-quart)" }}
+        className="motion-reduce:!transition-none"
       />
     </svg>
   );
@@ -130,7 +137,11 @@ export default function DashboardPage() {
   }, []);
 
   if (loading) {
-    return <div className="pt-24 text-center text-sm text-slate-500">Getting today ready…</div>;
+    return (
+      <div role="status" className="pt-24 text-center text-sm text-slate-500">
+        Getting today ready…
+      </div>
+    );
   }
 
   if (!data?.signedIn) {
@@ -140,6 +151,9 @@ export default function DashboardPage() {
         <p className="mt-2 text-slate-600">
           Your plan for today, your streak and everything you&apos;ve mastered live in your account.
         </p>
+        <form action={signInWithGoogle.bind(null, "/dashboard")} className="mt-5">
+          <button className="btn-primary px-5 py-2.5 text-sm">Sign in with Google</button>
+        </form>
       </div>
     );
   }
@@ -195,23 +209,29 @@ export default function DashboardPage() {
           {first ? (
             <>
               <div className="p-6">
-                <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
+                <div className="flex items-start gap-3">
                   {(() => {
                     const Icon = KIND[first.kind].icon;
-                    return <Icon className="h-4 w-4 text-brand" aria-hidden />;
+                    return (
+                      <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
+                        <Icon className="h-4.5 w-4.5" aria-hidden />
+                      </span>
+                    );
                   })()}
-                  <span className="uppercase tracking-wide">{KIND[first.kind].label}</span>
-                  <span aria-hidden>·</span>
-                  <span>about {first.minutes} min</span>
+                  <div className="min-w-0">
+                    <h3 className="text-xl font-semibold tracking-tight">{first.title}</h3>
+                    <p className="mt-0.5 truncate text-sm text-slate-500">
+                      {KIND[first.kind].label} · about {first.minutes} min
+                      {first.plan ? ` · ${first.plan}` : ""}
+                    </p>
+                  </div>
                 </div>
-                <h3 className="mt-2 text-xl font-semibold tracking-tight">{first.title}</h3>
-                <p className="mt-1 text-slate-600">{first.detail}</p>
-                {first.plan && <p className="mt-1 truncate text-sm text-slate-500">{first.plan}</p>}
+                <p className="mt-3 max-w-prose text-slate-600">{first.detail}</p>
                 <Link
                   href={first.href}
                   className="btn-primary mt-5 inline-flex items-center gap-2 px-5 py-2.5 text-sm"
                 >
-                  {KIND[first.kind].cta} <ArrowRight className="h-4 w-4" />
+                  {KIND[first.kind].cta} <ArrowRight className="h-4 w-4" aria-hidden />
                 </Link>
               </div>
               {rest.length > 0 && (
@@ -230,7 +250,7 @@ export default function DashboardPage() {
                             </div>
                           </div>
                           <span className="shrink-0 text-xs tabular-nums text-slate-500">{q.minutes} min</span>
-                          <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 group-hover:text-slate-500" />
+                          <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 group-hover:text-slate-600" aria-hidden />
                         </Link>
                       </li>
                     );
@@ -309,7 +329,11 @@ export default function DashboardPage() {
                       >
                         {d.active ? <Check className="h-3.5 w-3.5" aria-hidden /> : null}
                       </span>
-                      <span className={`text-[11px] ${isToday ? "font-semibold text-ink" : "text-slate-500"}`}>{label}</span>
+                      <span aria-hidden className={`text-xs ${isToday ? "font-semibold text-ink" : "text-slate-500"}`}>{label}</span>
+                      <span className="sr-only">
+                        {new Date(d.date + "T12:00:00Z").toLocaleDateString(undefined, { weekday: "long" })}
+                        {isToday ? ", today" : ""}: {d.active ? "studied" : "no study"}
+                      </span>
                     </li>
                   );
                 })}
@@ -322,9 +346,16 @@ export default function DashboardPage() {
                 <span className="font-medium">Level {data.level.level}</span>
                 <span className="text-xs tabular-nums text-slate-500">{data.level.toNext} XP to level {data.level.level + 1}</span>
               </div>
-              <div className="mt-2 h-1.5 rounded-full bg-slate-100">
+              <div
+                role="progressbar"
+                aria-label={`Progress to level ${data.level.level + 1}`}
+                aria-valuemin={0}
+                aria-valuemax={data.level.span}
+                aria-valuenow={data.level.into}
+                className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100"
+              >
                 <div
-                  className="h-full rounded-full bg-brand transition-[width] duration-700"
+                  className="bar-fill h-full rounded-full bg-brand"
                   style={{ width: `${(data.level.into / data.level.span) * 100}%` }}
                 />
               </div>
@@ -406,18 +437,18 @@ export default function DashboardPage() {
             {data.milestones.map((m) => (
               <li
                 key={m.id}
-                className={`bg-white px-4 py-3 ${newMilestones.includes(m.id) ? "bg-success/5" : ""}`}
+                className={`px-4 py-3 ${newMilestones.includes(m.id) ? "bg-[color-mix(in_srgb,var(--color-success)_6%,white)]" : "bg-white"}`}
                 title={m.desc}
               >
                 <div className="flex items-center gap-1.5">
                   {m.earned ? (
                     <Award className="h-4 w-4 shrink-0 text-brand" aria-hidden />
                   ) : (
-                    <Lock className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden />
+                    <Lock className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-label="Locked" />
                   )}
                   <span className={`text-sm font-medium ${m.earned ? "" : "text-slate-500"}`}>{m.title}</span>
                 </div>
-                <div className={`mt-0.5 text-xs ${m.earned ? "text-slate-500" : "text-slate-500"}`}>{m.desc}</div>
+                <div className="mt-0.5 text-xs text-slate-500">{m.desc}</div>
               </li>
             ))}
           </ul>
