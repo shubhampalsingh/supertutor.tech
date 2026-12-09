@@ -18,7 +18,20 @@ export type AgentName =
   | "Progress and Revision"
   | "Quality and Safety";
 
-export type Workflow = "create_plan" | "upload_material" | "lesson" | "reteach" | "followup" | "quiz" | "grade";
+export type Workflow =
+  | "create_plan"
+  | "upload_material"
+  | "lesson"
+  | "reteach"
+  | "followup"
+  | "quiz"
+  | "grade"
+  // Runs outside a plan, stored against the user:
+  | "tutor"
+  | "solve"
+  | "practice"
+  | "flashcards"
+  | "upload_file";
 
 type Step = { agent: AgentName; action: string; input: unknown; output: unknown; durationMs: number };
 
@@ -49,11 +62,20 @@ export class Tracer {
   readonly runId = randomUUID();
   private steps: Step[] = [];
 
+  private userId: string | null = null;
+
   constructor(
     readonly workflow: Workflow,
     private planId: string | null,
     private topicId: string | null = null
   ) {}
+
+  /** A run outside any plan: store it against the user instead. */
+  static forUser(workflow: Workflow, userId: string) {
+    const t = new Tracer(workflow, null);
+    t.userId = userId;
+    return t;
+  }
 
   setPlan(planId: string) {
     this.planId = planId;
@@ -78,13 +100,16 @@ export class Tracer {
   }
 
   async flush() {
-    if (!this.planId || this.steps.length === 0) return;
+    if ((!this.planId && !this.userId) || this.steps.length === 0) return;
     const steps = this.steps;
     this.steps = [];
     await prisma.agentTrace
       .createMany({
         data: steps.map((s, seq) => ({
-          planId: this.planId!,
+          planId: this.planId,
+          // Only set for runs outside a plan, so plan traces keep writing on a
+          // database that hasn't been given the userId column yet.
+          ...(this.planId ? {} : { userId: this.userId }),
           topicId: this.topicId,
           runId: this.runId,
           workflow: this.workflow,

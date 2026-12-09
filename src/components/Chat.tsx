@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ImagePlus, MessagesSquare, X } from "lucide-react";
 import { encodeImage, type EncodedImage } from "@/lib/clientImage";
+import { StudyFiles } from "@/components/StudyFiles";
 
 type Msg = {
   role: "user" | "assistant";
@@ -19,8 +20,11 @@ export function Chat({
   placeholder,
   allowSubjects = true,
   initialImage,
+  filesPurpose,
 }: {
   mode: "tutor" | "solve";
+  /** How this page's agent uses the learner's files. */
+  filesPurpose: string;
   greeting: string;
   placeholder: string;
   allowSubjects?: boolean;
@@ -32,6 +36,7 @@ export function Chat({
   const [pendingImage, setPendingImage] = useState<EncodedImage | null>(
     initialImage ?? null
   );
+  const [materialIds, setMaterialIds] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const chatIdRef = useRef<string | null>(null);
@@ -70,6 +75,7 @@ export function Chat({
           chatId: chatIdRef.current ?? undefined,
           mode,
           subject,
+          materialIds,
           messages: history.map((m) => ({
             role: m.role,
             content: m.content,
@@ -136,6 +142,10 @@ export function Chat({
           ))}
         </div>
       )}
+
+      <div className="mb-3">
+        <StudyFiles selected={materialIds} onChange={setMaterialIds} purpose={filesPurpose} collapsible />
+      </div>
 
       <div className="card flex-1 space-y-4 overflow-y-auto p-4">
         {messages.length === 0 && (

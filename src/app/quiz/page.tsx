@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Check, X } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
+import { StudyFiles } from "@/components/StudyFiles";
 
 type Question = {
   question: string;
@@ -14,6 +15,8 @@ type Quiz = { quizId: string | null; title: string; questions: Question[] };
 
 export default function QuizPage() {
   const [topic, setTopic] = useState("");
+  const [materialIds, setMaterialIds] = useState<string[]>([]);
+  const canGenerate = topic.trim().length >= 2 || materialIds.length > 0;
   const [difficulty, setDifficulty] = useState<"easy" | "medium" | "hard">("medium");
   const [count, setCount] = useState(5);
   const [quiz, setQuiz] = useState<Quiz | null>(null);
@@ -27,14 +30,14 @@ export default function QuizPage() {
 
   async function generate(e: React.FormEvent) {
     e.preventDefault();
-    if (!topic.trim() || busy) return;
+    if (!canGenerate || busy) return;
     setBusy(true);
     setError(null);
     try {
       const res = await fetch("/api/quiz", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ topic: topic.trim(), difficulty, count }),
+        body: JSON.stringify({ topic: topic.trim(), materialIds, difficulty, count }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -101,10 +104,11 @@ export default function QuizPage() {
             <input
               value={topic}
               onChange={(e) => setTopic(e.target.value)}
-              placeholder="For example: photosynthesis, or SQL joins"
+              placeholder={materialIds.length ? "Optional with files. For example: week 3 only" : "For example: photosynthesis, or SQL joins"}
               className="input"
             />
           </div>
+          <StudyFiles selected={materialIds} onChange={setMaterialIds} purpose="Questions are written from your syllabus, notes or slides, with each explanation pointing to its passage." />
           <div className="flex flex-wrap gap-4">
             <div>
               <label className="mb-1.5 block text-sm font-medium">Difficulty</label>
@@ -150,7 +154,7 @@ export default function QuizPage() {
               {error}
             </div>
           )}
-          <button disabled={busy || !topic.trim()} className="btn-primary w-full py-2.5">
+          <button disabled={busy || !canGenerate} className="btn-primary w-full py-2.5">
             {busy ? "Generating questions…" : "Generate quiz"}
           </button>
         </form>

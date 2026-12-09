@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Layers } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
+import { StudyFiles } from "@/components/StudyFiles";
 
 type CardT = { id?: string; front: string; back: string };
 type DeckSummary = {
@@ -15,6 +16,8 @@ type DeckSummary = {
 
 export default function FlashcardsPage() {
   const [topic, setTopic] = useState("");
+  const [materialIds, setMaterialIds] = useState<string[]>([]);
+  const canGenerate = topic.trim().length >= 2 || materialIds.length > 0;
   const [count, setCount] = useState(10);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -35,14 +38,14 @@ export default function FlashcardsPage() {
 
   async function generate(e: React.FormEvent) {
     e.preventDefault();
-    if (!topic.trim() || busy) return;
+    if (!canGenerate || busy) return;
     setBusy(true);
     setError(null);
     try {
       const res = await fetch("/api/flashcards", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ topic: topic.trim(), count }),
+        body: JSON.stringify({ topic: topic.trim(), materialIds, count }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -56,7 +59,7 @@ export default function FlashcardsPage() {
           {
             id: data.deckId,
             title: data.title,
-            topic: topic.trim(),
+            topic: topic.trim() || "From your files",
             cardCount: data.cards.length,
             dueCount: data.cards.length,
           },
@@ -176,10 +179,11 @@ export default function FlashcardsPage() {
               <input
                 value={topic}
                 onChange={(e) => setTopic(e.target.value)}
-                placeholder="For example: French irregular verbs"
+                placeholder={materialIds.length ? "Optional with files. For example: week 3 only" : "For example: French irregular verbs"}
                 className="input"
               />
             </div>
+            <StudyFiles selected={materialIds} onChange={setMaterialIds} purpose="Cards are made from the key ideas in your syllabus, notes or slides, each pointing to its passage." />
             <div className="flex items-center gap-2">
               <label className="mr-1 text-sm font-medium">Cards</label>
               {[5, 10, 15, 20].map((n) => (
@@ -202,7 +206,7 @@ export default function FlashcardsPage() {
                 {error}
               </div>
             )}
-            <button disabled={busy || !topic.trim()} className="btn-primary w-full py-2.5">
+            <button disabled={busy || !canGenerate} className="btn-primary w-full py-2.5">
               {busy ? "Generating cards…" : "Create deck"}
             </button>
           </form>
