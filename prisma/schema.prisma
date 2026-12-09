@@ -158,6 +158,7 @@ model UsageDay {
   solves       Int    @default(0)
   plans        Int    @default(0)
   uploads      Int    @default(0)
+  xp           Int    @default(0) // XP earned that day, for the daily goal and week view
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 

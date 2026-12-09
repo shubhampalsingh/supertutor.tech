@@ -4,6 +4,8 @@ import { use, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Markdown } from "@/components/Markdown";
+import { RewardNote } from "@/components/Reward";
+import type { Reward } from "@/lib/habits";
 import { ArrowRight, ChevronLeft, Flag, HelpCircle, ThumbsUp, X } from "lucide-react";
 
 type Source = { ref: string; title: string; page: number | null; snippet: string };
@@ -60,7 +62,7 @@ export default function TopicPage({
               (mode === m || (m === "lesson" && mode === "reteach")) ? "border-brand text-ink" : "border-transparent text-slate-500 hover:text-ink"
             }`}
           >
-            {m === "quiz" ? "Check understanding" : "Lesson"}
+            {m === "quiz" ? "Quiz" : "Lesson"}
           </button>
         ))}
       </div>
@@ -122,7 +124,7 @@ function Lesson({
         });
         if (!res.ok || !res.body) {
           const d = await res.json().catch(() => ({}));
-          setError(d.error ?? "Something went wrong.");
+          setError(d.error ?? "That didn't go through. Try again.");
           return;
         }
         const sources = decodeSources(res.headers.get("x-sources"));
@@ -137,7 +139,7 @@ function Lesson({
           setMsgs([...history, { role: "assistant", content: text, sources }]);
         }
       } catch {
-        setError("Connection problem. Try again.");
+        setError("Connection dropped. Check your internet and try again.");
       } finally {
         setBusy(false);
       }
@@ -175,7 +177,7 @@ function Lesson({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ topicId, kind, note, excerpt: excerpt.slice(0, 4000) }),
     }).catch(() => {});
-    setFeedbackSent(kind === "error" ? "Thanks, the error report was saved." : "Thanks for the feedback.");
+    setFeedbackSent(kind === "error" ? "Thanks. We saved your report and will use it to improve this lesson." : "Thanks, noted.");
     if (kind === "unclear") onReteach();
   }
 
@@ -183,7 +185,7 @@ function Lesson({
     <div className="mt-6">
       {mode === "reteach" && (
         <div className="mb-4 rounded-lg border border-sunny/20 bg-sunny/5 px-4 py-2.5 text-sm text-slate-700">
-          A different explanation, focused on the concepts you found difficult.
+          A fresh angle on this topic, focused on the parts your last quiz flagged. Different examples, smaller steps.
         </div>
       )}
       <div className="space-y-4">
@@ -200,7 +202,7 @@ function Lesson({
                   onCite={(r) => setOpenSource(m.sources?.find((s) => s.ref === r) ?? null)}
                 />
               ) : (
-                <span className="text-sm text-slate-500">Preparing the lesson…</span>
+                <span className="text-sm text-slate-500">Reading your materials and writing the lesson…</span>
               )}
               {m.sources && m.sources.length > 0 && m.content && (
                 <details className="mt-5 rounded-lg border border-line bg-slate-50 p-3 text-sm">
@@ -218,7 +220,7 @@ function Lesson({
               )}
               {m.sources && m.sources.length === 0 && m.content && !busy && (
                 <p className="mt-3 text-xs text-slate-400">
-                  No uploaded materials matched this topic, so this explanation is from general knowledge.
+                  Nothing in your uploaded materials covered this topic, so this lesson uses general knowledge. Add your notes to the plan for cited lessons.
                 </p>
               )}
               {i === msgs.length - 1 && m.content && !busy && (
@@ -227,7 +229,7 @@ function Lesson({
                     <ThumbsUp className="h-3.5 w-3.5" /> Helpful
                   </button>
                   <button onClick={() => sendFeedback("unclear", m.content)} className="btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 font-medium">
-                    <HelpCircle className="h-3.5 w-3.5" /> Explain differently
+                    <HelpCircle className="h-3.5 w-3.5" /> Explain it another way
                   </button>
                   <button onClick={() => sendFeedback("error", m.content)} className="btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 font-medium">
                     <Flag className="h-3.5 w-3.5" /> Report an error
@@ -260,7 +262,7 @@ function Lesson({
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Ask a follow-up question…"
+          placeholder="Ask anything about this topic…"
           className="input flex-1"
           disabled={busy}
         />
@@ -268,8 +270,8 @@ function Lesson({
       </form>
       <div className="card mt-6 flex flex-col items-start justify-between gap-3 p-5 sm:flex-row sm:items-center">
         <div>
-          <div className="font-medium">Ready to check your understanding?</div>
-          <div className="text-sm text-slate-500">A short quiz updates your mastery estimate for this topic.</div>
+          <div className="font-medium">Think you&apos;ve got it?</div>
+          <div className="text-sm text-slate-500">Five questions, about 3 minutes. Score 75% or more to master this topic.</div>
         </div>
         <button onClick={onQuiz} disabled={busy} className="btn-primary inline-flex shrink-0 items-center gap-1.5 px-4 py-2 text-sm">
           Take the quiz <ArrowRight className="h-4 w-4" />
@@ -295,9 +297,11 @@ type GradeResp = {
   results: Result[];
   outcome: { mastery: number; status: string; nextReviewAt: string; weakConcepts: string[]; decision: "advance" | "reteach" };
   nextStep: { kind: string; topicId?: string; title?: string; reason: string };
+  reward?: Reward | null;
 };
 
 function TopicQuiz({ planId, topicId, onReteach }: { planId: string; topicId: string; onReteach: () => void }) {
+  const router = useRouter();
   const [quiz, setQuiz] = useState<{ quizId: string; difficulty: string; questions: QItem[] } | null>(null);
   const [answers, setAnswers] = useState<number[]>([]);
   const [grade, setGrade] = useState<GradeResp | null>(null);
@@ -317,13 +321,13 @@ function TopicQuiz({ planId, topicId, onReteach }: { planId: string; topicId: st
         body: JSON.stringify({ count: 5 }),
       });
       const d = await res.json();
-      if (!res.ok) setError(d.error ?? "Quiz generation failed.");
+      if (!res.ok) setError(d.error ?? "We couldn't write this quiz. Try again.");
       else {
         setQuiz(d);
         setAnswers(d.questions.map(() => -1));
       }
     } catch {
-      setError("Connection problem.");
+      setError("Connection dropped. Check your internet and try again.");
     } finally {
       setBusy(false);
     }
@@ -345,16 +349,19 @@ function TopicQuiz({ planId, topicId, onReteach }: { planId: string; topicId: st
         body: JSON.stringify({ quizId: quiz.quizId, answers }),
       });
       const d = await res.json();
-      if (!res.ok) setError(d.error ?? "Grading failed.");
-      else setGrade(d);
+      if (!res.ok) setError(d.error ?? "We couldn't mark that. Try again.");
+      else {
+        setGrade(d);
+        router.refresh(); // update the streak in the header
+      }
     } catch {
-      setError("Connection problem.");
+      setError("Connection dropped. Check your internet and try again.");
     } finally {
       setBusy(false);
     }
   }
 
-  if (busy && !quiz) return <p className="mt-8 text-center text-slate-500">Writing questions from your materials…</p>;
+  if (busy && !quiz) return <p className="mt-8 text-center text-slate-500">Writing 5 questions from your materials…</p>;
   if (error && !quiz) return (
     <div className="mt-8 text-center">
       <p className="font-medium text-bubblegum">{error}</p>
@@ -366,7 +373,7 @@ function TopicQuiz({ planId, topicId, onReteach }: { planId: string; topicId: st
   return (
     <div className="mt-6 space-y-4">
       <p className="text-sm text-slate-500">
-        {quiz.questions.length} questions · <span className="capitalize">{quiz.difficulty}</span> difficulty, adjusted to your current mastery
+        {quiz.questions.length} questions · <span className="capitalize">{quiz.difficulty}</span> difficulty, set by your current mastery
       </p>
       {quiz.questions.map((q, i) => {
         const r = grade?.results[i];
@@ -400,7 +407,7 @@ function TopicQuiz({ planId, topicId, onReteach }: { planId: string; topicId: st
             </div>
             {r && (
               <div className={`mt-3 rounded-lg border-l-2 bg-slate-50 p-3 text-sm ${r.correct ? "border-mint" : "border-bubblegum"}`}>
-                <span className={`font-medium ${r.correct ? "text-mint" : "text-bubblegum"}`}>{r.correct ? "Correct." : "Incorrect."}</span> {r.explanation}
+                <span className={`font-medium ${r.correct ? "text-mint" : "text-bubblegum"}`}>{r.correct ? "Correct." : "Not quite."}</span> {r.explanation}
                 <div className="mt-1 text-xs text-slate-500">Concept: {r.concept}</div>
                 {r.source && (
                   <div className="mt-2 text-xs text-slate-600">
@@ -416,7 +423,7 @@ function TopicQuiz({ planId, topicId, onReteach }: { planId: string; topicId: st
       {error && <p className="font-medium text-bubblegum">{error}</p>}
       {!grade ? (
         <button onClick={submit} disabled={busy || answers.some((a) => a < 0)} className="btn-primary w-full py-2.5">
-          {busy ? "Checking…" : answers.some((a) => a < 0) ? "Answer every question to submit" : "Submit answers"}
+          {busy ? "Marking…" : answers.some((a) => a < 0) ? `${answers.filter((a) => a < 0).length} left to answer` : "Check my answers"}
         </button>
       ) : (
         <div className="card p-6">
@@ -434,25 +441,28 @@ function TopicQuiz({ planId, topicId, onReteach }: { planId: string; topicId: st
           </div>
           {grade.outcome.decision === "advance" ? (
             <p className="mt-4 text-sm text-slate-700">
-              <span className="font-medium text-mint">Topic mastered.</span> A review is scheduled for{" "}
-              {new Date(grade.outcome.nextReviewAt).toLocaleDateString()}.
+              <span className="font-medium text-mint">Topic mastered.</span> Nicely done. We&apos;ll bring it back for a short review on{" "}
+              {new Date(grade.outcome.nextReviewAt).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" })}, just before you&apos;d start to forget it.
             </p>
           ) : (
             <p className="mt-4 text-sm text-slate-700">
-              <span className="font-medium text-sunny">More practice recommended.</span>
-              {grade.outcome.weakConcepts.length ? ` Focus on: ${grade.outcome.weakConcepts.join(", ")}.` : ""}
+              <span className="font-medium text-sunny">Almost there.</span> Mistakes show exactly what to work on next.
+              {grade.outcome.weakConcepts.length ? ` A fresh explanation of ${grade.outcome.weakConcepts.join(", ")} should close the gap.` : " A fresh explanation should close the gap."}
             </p>
           )}
+          <div className="mt-4">
+            <RewardNote reward={grade.reward} showToday={false} />
+          </div>
           <div className="mt-5 flex flex-wrap gap-2 border-t border-line pt-5">
             {grade.outcome.decision === "reteach" && (
-              <button onClick={onReteach} className="btn-primary px-4 py-2 text-sm">Revisit the lesson</button>
+              <button onClick={onReteach} className="btn-primary px-4 py-2 text-sm">Explain it another way</button>
             )}
             {grade.nextStep.kind !== "done" && grade.nextStep.topicId && grade.nextStep.topicId !== topicId && (
               <Link href={`/plan/${planId}/topic/${grade.nextStep.topicId}?mode=${grade.nextStep.kind === "learn" ? "lesson" : grade.nextStep.kind === "reteach" ? "reteach" : "quiz"}`} className="btn-primary inline-flex items-center gap-1.5 px-4 py-2 text-sm">
                 Next: {grade.nextStep.title} <ArrowRight className="h-4 w-4" />
               </Link>
             )}
-            <button onClick={generate} className="btn-secondary px-4 py-2 text-sm">New quiz</button>
+            <button onClick={generate} className="btn-secondary px-4 py-2 text-sm">Try new questions</button>
             <Link href={`/plan/${planId}`} className="btn-secondary px-4 py-2 text-sm">Back to plan</Link>
           </div>
         </div>

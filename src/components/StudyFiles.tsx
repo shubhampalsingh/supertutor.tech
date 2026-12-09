@@ -88,14 +88,14 @@ export function StudyFiles({
           onChange(selectedRef.current);
         }
       } catch {
-        setPending((p) => p.map((x) => (x.key === key ? { ...x, error: "Upload failed. Try again." } : x)));
+        setPending((p) => p.map((x) => (x.key === key ? { ...x, error: "That upload didn't go through. Try again." } : x)));
       }
     }
     if (fileRef.current) fileRef.current.value = "";
   }
 
   async function remove(f: LibraryFile) {
-    if (!window.confirm(`Delete “${f.title}” and its index?`)) return;
+    if (!window.confirm(`Remove “${f.title}”? It will no longer be cited.`)) return;
     const r = await fetch(`/api/materials/${f.id}`, { method: "DELETE" });
     if (r.ok) {
       setFiles((fs) => (fs ?? []).filter((x) => x.id !== f.id));
@@ -106,7 +106,7 @@ export function StudyFiles({
   if (!signedIn) {
     return (
       <p className="rounded-lg border border-dashed border-line px-3 py-2 text-xs text-slate-500">
-        Sign in to upload your own course files (syllabus, notes or slides) for the agent to use.
+        Sign in to add your own syllabus, notes or slides. Answers will then cite them.
       </p>
     );
   }

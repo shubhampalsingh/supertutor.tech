@@ -14,7 +14,7 @@ export default function ActivityPage() {
         if (!res.ok) setError(res.status === 401 ? "Sign in to see agent activity." : d.error ?? "Couldn't load agent activity.");
         else setRuns(d.runs);
       })
-      .catch(() => setError("Connection problem."));
+      .catch(() => setError("Connection dropped. Check your internet and refresh."));
   }, []);
 
   return (
@@ -32,7 +32,7 @@ export default function ActivityPage() {
       ) : runs === null ? (
         <p className="py-16 text-center text-slate-500">Loading agent activity…</p>
       ) : (
-        <TraceView runs={runs} empty="No agent activity yet. Ask the tutor a question or make a quiz or deck." />
+        <TraceView runs={runs} empty="Nothing here yet. Ask the tutor a question, or make a quiz or deck, and each agent step will show up here." />
       )}
     </div>
   );

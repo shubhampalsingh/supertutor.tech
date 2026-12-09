@@ -60,8 +60,8 @@ export async function POST(req: NextRequest) {
     return Response.json(
       {
         error: userId
-          ? "You've reached today's free limit. It resets at midnight UTC."
-          : "You have used the guest limit. Sign in with Google to continue.",
+          ? "That's today's free messages used. They reset at midnight UTC."
+          : "That's the free preview used. Sign in with Google (free) to keep going and save your progress.",
         limitReached: true,
       },
       { status: 429 }

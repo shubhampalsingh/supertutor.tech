@@ -71,7 +71,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
     }),
     prisma.learningPlan.update({ where: { id }, data: { updatedAt: new Date() } }),
   ]);
-  await bumpActivity(userId, grade.score * 2 + 5).catch(() => {});
+  const reward = await bumpActivity(userId, grade.score * 2 + 5).catch(() => null);
 
   const updatedTopics = plan.topics.map((t) =>
     t.id === topic.id
@@ -101,5 +101,6 @@ export async function POST(req: NextRequest, { params }: Ctx) {
     })),
     outcome: { ...outcome, nextReviewAt: outcome.nextReviewAt.toISOString() },
     nextStep,
+    reward,
   });
 }

@@ -40,14 +40,14 @@ type PlanData = {
 const STATUS: Record<Topic["status"], { label: string; cls: string }> = {
   todo: { label: "Not started", cls: "bg-slate-100 text-slate-500" },
   learning: { label: "Learning", cls: "bg-sky/10 text-sky" },
-  revise: { label: "Needs practice", cls: "bg-sunny/10 text-sunny" },
+  revise: { label: "Almost there", cls: "bg-sunny/10 text-sunny" },
   mastered: { label: "Mastered", cls: "bg-mint/10 text-mint" },
 };
 
 const STEP_CTA: Record<NextStep["kind"], { label: string; mode: string }> = {
   learn: { label: "Start lesson", mode: "lesson" },
-  reteach: { label: "Revisit this topic", mode: "reteach" },
-  review: { label: "Review with a quiz", mode: "quiz" },
+  reteach: { label: "Explain it another way", mode: "reteach" },
+  review: { label: "Start review", mode: "quiz" },
   quiz: { label: "Take the quiz", mode: "quiz" },
   done: { label: "", mode: "" },
 };
@@ -77,7 +77,7 @@ export default function PlanPage({ params }: { params: Promise<{ id: string }> }
         if (!res.ok) setError(d.error ?? "Couldn't load this plan.");
         else setData(d);
       })
-      .catch(() => !cancelled && setError("Connection problem."));
+      .catch(() => !cancelled && setError("Connection dropped. Check your internet and refresh."));
     return () => {
       cancelled = true;
     };
@@ -91,10 +91,10 @@ export default function PlanPage({ params }: { params: Promise<{ id: string }> }
     try {
       const res = await fetch(`/api/plans/${id}/materials`, { method: "POST", body: form });
       const d = await res.json();
-      setUploadMsg(res.ok ? `Added “${d.material.title}”. Lessons and quizzes will now use it.` : d.error);
+      setUploadMsg(res.ok ? `Added “${d.material.title}”. Your lessons and quizzes will cite it from now on.` : d.error);
       if (res.ok) await load();
     } catch {
-      setUploadMsg("Upload failed. Please try again.");
+      setUploadMsg("That upload didn't go through. Try again.");
     } finally {
       setUploading(false);
       if (fileRef.current) fileRef.current.value = "";
@@ -102,19 +102,19 @@ export default function PlanPage({ params }: { params: Promise<{ id: string }> }
   }
 
   async function removeMaterial(mid: string) {
-    if (!window.confirm("Delete this material and its index?")) return;
+    if (!window.confirm("Remove this file? Lessons will stop citing it.")) return;
     await fetch(`/api/materials/${mid}`, { method: "DELETE" });
     await load();
   }
 
   async function deletePlan() {
-    if (!window.confirm("Delete this plan, its progress and its uploaded materials? This can't be undone.")) return;
+    if (!window.confirm("Delete this plan with all its progress and files? This can't be undone.")) return;
     await fetch(`/api/plans/${id}`, { method: "DELETE" });
     router.push("/plan");
   }
 
   if (error) return <div className="card mx-auto mt-16 max-w-md p-8 text-center font-medium">{error}</div>;
-  if (!data) return <div className="pt-20 text-center text-slate-500">Loading plan…</div>;
+  if (!data) return <div className="pt-20 text-center text-slate-500">Opening your plan…</div>;
 
   const { plan, materials, nextStep } = data;
   const mastered = plan.topics.filter((t) => t.status === "mastered").length;
@@ -195,7 +195,7 @@ export default function PlanPage({ params }: { params: Promise<{ id: string }> }
                         </div>
                         {t.nextReviewAt && (
                           <div className="mt-1 text-xs text-slate-500">
-                            Next review {new Date(t.nextReviewAt).toLocaleDateString()}
+                            Review on {new Date(t.nextReviewAt).toLocaleDateString(undefined, { day: "numeric", month: "short" })}
                           </div>
                         )}
                       </div>
@@ -223,7 +223,7 @@ export default function PlanPage({ params }: { params: Promise<{ id: string }> }
 
         <aside className="space-y-6 lg:sticky lg:top-20">
           <div className="card p-5">
-            <div className="eyebrow">Next step</div>
+            <div className="eyebrow">Up next</div>
             {nextStep.kind === "done" ? (
               <p className="mt-2 text-sm text-slate-600">{nextStep.reason}</p>
             ) : (
@@ -243,12 +243,13 @@ export default function PlanPage({ params }: { params: Promise<{ id: string }> }
             </div>
             <div className="mt-1.5 text-xs text-slate-500">
               {mastered} of {plan.topics.length} topics mastered
+              {mastered > 0 && mastered < plan.topics.length ? `. ${Math.round((mastered / plan.topics.length) * 100)}% of the way there.` : ""}
             </div>
           </div>
 
           {gaps.length > 0 && (
             <div className="card p-5">
-              <h2 className="text-sm font-semibold">Knowledge gaps</h2>
+              <h2 className="text-sm font-semibold">Worth another look</h2>
               <ul className="mt-3 space-y-2.5">
                 {gaps.map((t) => (
                   <li key={t.id} className="text-sm">
@@ -256,7 +257,7 @@ export default function PlanPage({ params }: { params: Promise<{ id: string }> }
                       {t.title}
                     </Link>
                     <div className="text-xs text-slate-500">
-                      {t.weakConcepts.length ? t.weakConcepts.join(" · ") : "Needs another pass"}
+                      {t.weakConcepts.length ? t.weakConcepts.join(" · ") : "One more pass will do it"}
                     </div>
                   </li>
                 ))}
@@ -265,9 +266,9 @@ export default function PlanPage({ params }: { params: Promise<{ id: string }> }
           )}
 
           <div className="card p-5">
-            <h2 className="text-sm font-semibold">Study materials</h2>
+            <h2 className="text-sm font-semibold">Your course files</h2>
             <p className="mt-1 text-xs leading-relaxed text-slate-500">
-              Lessons and quizzes cite these. Upload only material you&apos;re permitted to use. {SUPPORTED_LABEL}, up to {MAX_FILE_LABEL}.
+              Lessons and quizzes cite these. Only upload files you&apos;re allowed to use. {SUPPORTED_LABEL}, up to {MAX_FILE_LABEL}.
             </p>
             {materials.length > 0 && (
               <ul className="mt-3 divide-y divide-line rounded-lg border border-line">
@@ -291,7 +292,7 @@ export default function PlanPage({ params }: { params: Promise<{ id: string }> }
             )}
             <label className="btn-secondary mt-3 flex cursor-pointer items-center justify-center gap-1.5 py-2 text-sm">
               <Upload className="h-4 w-4" />
-              {uploading ? "Reading and indexing…" : "Upload a file"}
+              {uploading ? "Reading your file…" : "Add a file"}
               <input
                 ref={fileRef}
                 type="file"

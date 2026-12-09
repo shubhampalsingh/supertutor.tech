@@ -8,15 +8,15 @@ export default function TutorPage() {
     <div className="mx-auto max-w-3xl">
       <PageHeader
         eyebrow="Tutor"
-        title="Ask a question"
-        description="Choose a subject if you like, then describe what you're working on. The tutor guides you with hints and questions rather than handing over answers."
+        title="What are you stuck on?"
+        description="Ask anything, at any level. Your tutor works through it with you, one hint at a time, so the answer is yours and it sticks."
       />
       <div className="pt-6">
         <Chat
           mode="tutor"
-          filesPurpose="The tutor answers from your syllabus, notes or slides and cites the passages it uses."
-          greeting={"Tell me what you're studying and your level, and we'll work through it together."}
-          placeholder="For example: help me understand how recursion works"
+          filesPurpose="Pick your syllabus, notes or slides and the tutor answers from them, citing each passage."
+          greeting={"Hi. Tell me what you're working on and roughly where you're at, and we'll take it step by step."}
+          placeholder="For example: why does recursion need a base case?"
         />
       </div>
     </div>

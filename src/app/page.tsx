@@ -1,6 +1,11 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { auth } from "@/lib/auth";
 import {
   ArrowRight,
+  Award,
+  Check,
+  Flame,
   BookOpenCheck,
   Camera,
   FileText,
@@ -16,34 +21,84 @@ import {
 const pillars = [
   {
     icon: Target,
-    title: "A plan built around your goal",
-    desc: "Enter what you need to learn, your current level, weekly hours and deadline. SuperTutor breaks it into topics in prerequisite order with clear objectives.",
+    title: "A plan for your exact goal",
+    desc: "Tell it what you need to learn, how much time you have and your deadline. You get a topic-by-topic roadmap, in the right order, in about 30 seconds.",
   },
   {
     icon: FileText,
-    title: "Grounded in your materials",
-    desc: "Upload lecture notes or readings as PDF or text. Explanations and quiz feedback cite the exact passage, so you can check every claim.",
+    title: "Taught from your own notes",
+    desc: "Upload your lecture slides, notes or syllabus. Every lesson and quiz answer points to the exact page it came from, so you can trust what you're learning.",
   },
   {
     icon: RefreshCw,
-    title: "Adapts as you learn",
-    desc: "Quiz results update a mastery estimate per topic. Strong results move you on; recurring mistakes trigger a different explanation and scheduled revision.",
+    title: "Always knows what's next",
+    desc: "Short quizzes measure what stuck. Get it and you move on. Miss something and it's explained a new way, then brought back for review before you forget it.",
   },
 ];
 
 const steps = [
-  { n: "01", title: "Set a goal", desc: "Goal, level, time available and target date." },
-  { n: "02", title: "Add materials", desc: "Notes, slides as PDF, reading lists or a syllabus." },
-  { n: "03", title: "Learn and practise", desc: "Lessons with citations, then a short topic quiz." },
-  { n: "04", title: "Review gaps", desc: "Weak concepts and revision dates on your dashboard." },
+  { n: "01", title: "Set a goal", desc: "An exam, a module or a skill. Add a deadline if you have one." },
+  { n: "02", title: "Add your notes", desc: "Slides, PDFs, Word files or a syllabus. Optional, but lessons get sharper." },
+  { n: "03", title: "Learn, then quiz", desc: "A focused lesson, then five questions to lock it in." },
+  { n: "04", title: "Come back tomorrow", desc: "Today shows your next step, reviews due and your streak." },
+];
+
+const habits = [
+  { icon: Target, title: "A small daily goal", desc: "30 XP, about one lesson and a quiz. Easy to hit on a busy day." },
+  { icon: Flame, title: "Streaks with a rest day", desc: "Missing one day never resets your streak. Life happens." },
+  { icon: RefreshCw, title: "Reviews at the right moment", desc: "Topics and flashcards return just before you'd forget them." },
+  { icon: Award, title: "Progress you can see", desc: "Mastery per topic, levels and milestones that only go up." },
 ];
 
 const tools = [
-  { href: "/tutor", icon: MessagesSquare, title: "Tutor", desc: "Ask questions and work through problems with guided hints." },
-  { href: "/solve", icon: Camera, title: "Solve from a photo", desc: "Upload a problem and get a numbered, step-by-step walkthrough." },
-  { href: "/quiz", icon: ListChecks, title: "Practice quizzes", desc: "Multiple-choice questions on any topic, with explanations." },
-  { href: "/flashcards", icon: Layers, title: "Flashcards", desc: "Generated decks with spaced repetition scheduling." },
+  { href: "/tutor", icon: MessagesSquare, title: "Tutor", desc: "Stuck on something? Work it out together, one hint at a time." },
+  { href: "/solve", icon: Camera, title: "Solve from a photo", desc: "Snap a problem and see every step, explained." },
+  { href: "/quiz", icon: ListChecks, title: "Quick quiz", desc: "Five questions on anything, with instant feedback." },
+  { href: "/flashcards", icon: Layers, title: "Flashcards", desc: "Cards that come back just before you'd forget them." },
 ];
+
+function TodayPreview() {
+  const week = [true, true, false, true, true, true, false];
+  return (
+    <div className="card overflow-hidden" aria-hidden>
+      <div className="flex items-center justify-between border-b border-line px-5 py-3">
+        <div>
+          <div className="eyebrow">Today</div>
+          <div className="text-sm font-semibold">Good evening, Priya</div>
+        </div>
+        <span className="inline-flex items-center gap-1 rounded-md border border-line px-2 py-1 text-xs font-medium">
+          <Flame className="h-3.5 w-3.5 text-sunny" /> 12
+        </span>
+      </div>
+      <div className="px-5 py-4">
+        <div className="text-xs font-medium uppercase tracking-wide text-slate-500">Up next · about 5 min</div>
+        <div className="mt-1 font-semibold">Review: Normalisation and 3NF</div>
+        <p className="mt-0.5 text-sm text-slate-600">A quick review now locks this in for the long term.</p>
+        <span className="btn-primary mt-3 inline-flex items-center gap-1.5 px-3.5 py-1.5 text-sm">
+          Start review <ArrowRight className="h-3.5 w-3.5" />
+        </span>
+      </div>
+      <div className="flex items-center justify-between gap-4 border-t border-line bg-slate-50 px-5 py-3.5">
+        <div className="flex gap-1.5">
+          {week.map((on, i) => (
+            <span
+              key={i}
+              className={`flex h-6 w-6 items-center justify-center rounded-full ${
+                on ? "bg-brand text-white" : i === 6 ? "border border-dashed border-brand/60" : "bg-slate-200"
+              }`}
+            >
+              {on && <Check className="h-3 w-3" />}
+            </span>
+          ))}
+        </div>
+        <div className="text-right text-xs text-slate-500">
+          <div className="font-medium text-ink">18 of 30 XP</div>
+          daily goal
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function ProductPreview() {
   const topics = [
@@ -87,29 +142,33 @@ function ProductPreview() {
   );
 }
 
-export default function Home() {
+export default async function Home() {
+  // Returning learners go straight to their day.
+  const session = await auth();
+  if (session?.user) redirect("/dashboard");
+
   return (
     <div>
       <section className="grid items-center gap-12 pt-16 pb-20 lg:grid-cols-[1.1fr_1fr] lg:pt-24">
         <div>
-          <p className="eyebrow text-brand">Personal learning assistant</p>
+          <p className="eyebrow text-brand">Your personal tutor</p>
           <h1 className="mt-3 text-4xl font-semibold leading-[1.1] tracking-tight sm:text-5xl">
-            Study from your own course materials, with a plan that adapts to you.
+            Know exactly what to study today. Remember it on exam day.
           </h1>
           <p className="mt-5 max-w-xl text-lg leading-relaxed text-slate-600">
-            SuperTutor turns a learning goal into a structured plan, explains each topic using the notes you
-            upload, checks understanding with short quizzes, and decides what you should study next.
+            SuperTutor turns your goal into a plan, teaches each topic from your own course notes, and checks
+            what stuck with quick quizzes. Fifteen focused minutes a day is enough to stay on track.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link href="/plan" className="btn-primary inline-flex items-center gap-2 px-5 py-2.5">
-              Create a study plan <ArrowRight className="h-4 w-4" />
+              Build my plan <ArrowRight className="h-4 w-4" />
             </Link>
             <Link href="/tutor" className="btn-secondary inline-flex items-center px-5 py-2.5">
-              Try the tutor
+              Ask the tutor
             </Link>
           </div>
           <p className="mt-4 text-sm text-slate-500">
-            The tutor works without an account. Sign in with Google to save plans, materials and progress.
+            Free to start. Try the tutor without an account, or sign in with Google to save your plan and streak.
           </p>
         </div>
         <ProductPreview />
@@ -142,11 +201,36 @@ export default function Home() {
         </ol>
       </section>
 
+
+      <section className="border-t border-line py-16">
+        <div className="grid items-center gap-10 lg:grid-cols-[1fr_1fr]">
+          <div>
+            <p className="eyebrow text-brand">A habit that sticks</p>
+            <h2 className="mt-2 text-2xl font-semibold tracking-tight">Open it, see your next step, done in fifteen minutes.</h2>
+            <p className="mt-3 leading-relaxed text-slate-600">
+              No deciding what to revise. Every day, Today lines up the one thing that moves you forward most: a review
+              before you forget, a gap to close, or the next new topic.
+            </p>
+            <ul className="mt-5 space-y-3 text-sm">
+              {habits.map(({ icon: Icon, title, desc }) => (
+                <li key={title} className="flex gap-3">
+                  <Icon className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden />
+                  <span>
+                    <span className="font-medium">{title}.</span> <span className="text-slate-600">{desc}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <TodayPreview />
+        </div>
+      </section>
+
       <section className="border-t border-line py-16">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h2 className="text-2xl font-semibold tracking-tight">Study tools</h2>
-            <p className="mt-1 text-slate-600">Use them on their own, or alongside a study plan.</p>
+            <h2 className="text-2xl font-semibold tracking-tight">Quick help, any time</h2>
+            <p className="mt-1 text-slate-600">Use them on their own, or alongside your plan.</p>
           </div>
         </div>
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -165,20 +249,20 @@ export default function Home() {
           <div className="flex gap-4">
             <ShieldCheck className="mt-1 h-6 w-6 shrink-0 text-mint" />
             <div>
-              <h2 className="text-lg font-semibold">Transparent by design</h2>
+              <h2 className="text-lg font-semibold">Answers you can check</h2>
               <p className="mt-2 leading-relaxed text-slate-600">
-                Course-specific answers show their sources. When something isn&apos;t covered by your materials, the
-                tutor says so. You can report errors or ask for another explanation at any point.
+                Answers about your course show their source. If your notes don&apos;t cover something, SuperTutor says
+                so. Spot a mistake or want it explained differently? One tap.
               </p>
             </div>
           </div>
           <div className="flex gap-4">
             <BookOpenCheck className="mt-1 h-6 w-6 shrink-0 text-brand" />
             <div>
-              <h2 className="text-lg font-semibold">Supports learning, not shortcuts</h2>
+              <h2 className="text-lg font-semibold">Built for understanding, not shortcuts</h2>
               <p className="mt-2 leading-relaxed text-slate-600">
-                For assessed work, SuperTutor focuses on explanation, practice and feedback. You stay in control of
-                your goals, schedule and uploaded files, and can delete them at any time.
+                For assessed work, SuperTutor explains, quizzes and gives feedback. It won&apos;t write it for you. Your
+                goals and files are yours, and you can delete them at any time.
               </p>
             </div>
           </div>
@@ -187,11 +271,11 @@ export default function Home() {
 
       <section className="card mt-4 flex flex-col items-start justify-between gap-6 p-8 sm:flex-row sm:items-center">
         <div>
-          <h2 className="text-xl font-semibold tracking-tight">Start with a goal</h2>
-          <p className="mt-1 text-slate-600">It takes about a minute to set up your first plan.</p>
+          <h2 className="text-xl font-semibold tracking-tight">What are you studying for?</h2>
+          <p className="mt-1 text-slate-600">Set your goal now and your first lesson is ready in a minute.</p>
         </div>
         <Link href="/plan" className="btn-primary inline-flex items-center gap-2 px-5 py-2.5">
-          Create a study plan <ArrowRight className="h-4 w-4" />
+          Build my plan <ArrowRight className="h-4 w-4" />
         </Link>
       </section>
     </div>

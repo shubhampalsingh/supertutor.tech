@@ -7,14 +7,14 @@ import { Nav } from "@/components/Nav";
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
 const description =
-  "SuperTutor builds a personal study plan from your goal, teaches each topic from your own course materials with citations, checks understanding with quizzes, and adapts what you study next.";
+  "Turn any goal into a study plan built from your own course materials. SuperTutor teaches each topic, checks what stuck, and tells you exactly what to study next, a few minutes a day.";
 
 export const metadata: Metadata = {
-  title: { default: "SuperTutor — personal learning assistant", template: "%s · SuperTutor" },
+  title: { default: "SuperTutor: study a little every day, from your own notes", template: "%s · SuperTutor" },
   description,
   metadataBase: new URL("https://supertutor.tech"),
   openGraph: {
-    title: "SuperTutor — personal learning assistant",
+    title: "SuperTutor: study a little every day, from your own notes",
     description,
     url: "https://supertutor.tech",
     siteName: "SuperTutor",
@@ -38,7 +38,7 @@ export default function RootLayout({
               <Link href="/plan" className="hover:text-ink">Study plans</Link>
               <Link href="/tutor" className="hover:text-ink">Tutor</Link>
               <Link href="/quiz" className="hover:text-ink">Practice</Link>
-              <Link href="/dashboard" className="hover:text-ink">Progress</Link>
+              <Link href="/dashboard" className="hover:text-ink">Today</Link>
             </nav>
           </div>
         </footer>

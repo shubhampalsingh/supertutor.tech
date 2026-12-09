@@ -35,6 +35,13 @@ function formatChars(n: number): string {
 const LEVELS = ["beginner", "some experience", "intermediate", "advanced"] as const;
 const STYLES = ["examples", "analogies", "step-by-step", "concise summaries"] as const;
 
+const EXAMPLE_GOALS = [
+  "Pass my CN7050 Intelligent Systems exam",
+  "Get confident with SQL joins and subqueries",
+  "Revise A-level organic chemistry mechanisms",
+  "Learn Python for data analysis",
+];
+
 export default function PlansPage() {
   const router = useRouter();
   const [plans, setPlans] = useState<PlanRow[] | null>(null);
@@ -129,12 +136,12 @@ export default function PlansPage() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error ?? "Something went wrong.");
+        setError(data.error ?? "We couldn't build that plan. Try again in a moment.");
         return;
       }
       router.push(`/plan/${data.id}`);
     } catch {
-      setError("Connection problem. Try again.");
+      setError("Connection dropped. Check your internet and try again.");
     } finally {
       setBusy(false);
     }
@@ -143,9 +150,9 @@ export default function PlansPage() {
   if (!signedIn) {
     return (
       <div className="card mx-auto mt-16 max-w-md p-8 text-center">
-        <h1 className=" text-2xl font-semibold tracking-tight">Sign in to build a learning plan</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Sign in to build your plan</h1>
         <p className="mt-2 text-slate-600">
-          Plans, uploaded notes and your progress are saved to your account, so you need to sign in first.
+          Your plan, notes, streak and progress are saved to your account, so you can pick up exactly where you left off.
         </p>
       </div>
     );
@@ -155,8 +162,8 @@ export default function PlansPage() {
     <div>
       <PageHeader
         eyebrow="Study plans"
-        title="Study plans"
-        description="Describe what you want to learn. SuperTutor builds a topic roadmap, teaches each topic from your materials, checks understanding and adapts what comes next."
+        title="What are you working towards?"
+        description="Describe your goal and get a topic-by-topic roadmap in about 30 seconds. Each topic is taught from your notes, checked with a short quiz, and the plan adjusts as you go."
       />
 
       <div className="mt-8 grid items-start gap-8 lg:grid-cols-[1fr_420px]">
@@ -165,8 +172,21 @@ export default function PlansPage() {
       {plans === null ? (
         <p className="mt-3 text-sm text-slate-500">Loading…</p>
       ) : plans.length === 0 ? (
-        <div className="card mt-3 border-dashed p-8 text-center text-sm text-slate-500">
-          No plans yet. Create your first one with the form.
+        <div className="card mt-3 border-dashed p-6 text-sm">
+          <p className="font-medium text-ink">Your first plan is one sentence away.</p>
+          <p className="mt-1 text-slate-600">Pick an example to see how it works, or write your own goal in the form.</p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {EXAMPLE_GOALS.map((g) => (
+              <button
+                key={g}
+                type="button"
+                onClick={() => setGoal(g)}
+                className="rounded-md border border-line bg-white px-3 py-1.5 text-left text-sm text-slate-700 hover:border-slate-300 hover:bg-slate-50"
+              >
+                {g}
+              </button>
+            ))}
+          </div>
         </div>
       ) : (
         <ul className="card mt-3 divide-y divide-line">
@@ -187,8 +207,13 @@ export default function PlansPage() {
                     />
                   </div>
                   <p className="mt-2 truncate text-sm text-slate-500">
-                    Next: {p.nextStep.title ? <span className="text-slate-700">{p.nextStep.title}</span> : null}{" "}
-                    {p.nextStep.title ? "" : p.nextStep.reason}
+                    {p.nextStep.title ? (
+                      <>
+                        Up next: <span className="text-slate-700">{p.nextStep.title}</span>
+                      </>
+                    ) : (
+                      p.nextStep.reason
+                    )}
                   </p>
                 </div>
                 <ChevronRight className="h-4 w-4 shrink-0 text-slate-300 group-hover:text-slate-500" />
@@ -201,8 +226,9 @@ export default function PlansPage() {
 
       <form onSubmit={create} className="card order-1 space-y-4 p-6 lg:order-2">
         <h2 className="font-semibold">New plan</h2>
+        <p className="-mt-2 text-sm text-slate-500">Only the goal is required. Everything else sharpens the plan.</p>
         <label className="block">
-          <span className="text-sm font-medium">Goal</span>
+          <span className="text-sm font-medium">Your goal</span>
           <input
             value={goal}
             onChange={(e) => setGoal(e.target.value)}
@@ -213,7 +239,7 @@ export default function PlansPage() {
         </label>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
           <label className="block">
-            <span className="text-sm font-medium">Current level</span>
+            <span className="text-sm font-medium">Where you are now</span>
             <select
               value={level}
               onChange={(e) => setLevel(e.target.value as (typeof LEVELS)[number])}
@@ -225,7 +251,7 @@ export default function PlansPage() {
             </select>
           </label>
           <label className="block">
-            <span className="text-sm font-medium">Explanation style</span>
+            <span className="text-sm font-medium">Explain things with</span>
             <select
               value={style}
               onChange={(e) => setStyle(e.target.value as (typeof STYLES)[number])}
@@ -237,7 +263,7 @@ export default function PlansPage() {
             </select>
           </label>
           <label className="block">
-            <span className="text-sm font-medium">Hours per week</span>
+            <span className="text-sm font-medium">Hours a week</span>
             <input
               type="number"
               min={1}
@@ -248,7 +274,7 @@ export default function PlansPage() {
             />
           </label>
           <label className="block">
-            <span className="text-sm font-medium">Target date (optional)</span>
+            <span className="text-sm font-medium">Deadline (optional)</span>
             <input
               type="date"
               value={targetDate}
@@ -258,10 +284,10 @@ export default function PlansPage() {
           </label>
         </div>
         <div>
-          <span className="text-sm font-medium">Syllabus or course material (optional)</span>
+          <span className="text-sm font-medium">Your course notes (optional)</span>
           <p className="mt-0.5 text-xs leading-relaxed text-slate-500">
-            Upload your module syllabus, learning outcomes or lecture notes. The plan follows them, and lessons and
-            quizzes cite them. {SUPPORTED_LABEL}, up to {MAX_FILE_LABEL} each, {MAX_PLAN_DOCS} files at most.
+            Add your syllabus, learning outcomes or lecture slides. The plan follows them, and every lesson and quiz
+            cites them. {SUPPORTED_LABEL}, up to {MAX_FILE_LABEL} each, {MAX_PLAN_DOCS} files at most.
           </p>
           <label
             onDragOver={(e) => {
@@ -343,7 +369,7 @@ export default function PlansPage() {
         </div>
         {error && <p className="text-sm text-bubblegum">{error}</p>}
         <button disabled={busy || reading || goal.trim().length < 3} className="btn-primary w-full py-2.5">
-          {busy ? "Building your plan… this takes about 30 seconds" : reading ? "Reading files…" : "Create plan"}
+          {busy ? "Building your plan, about 30 seconds…" : reading ? "Reading your files…" : "Build my plan"}
         </button>
       </form>
 

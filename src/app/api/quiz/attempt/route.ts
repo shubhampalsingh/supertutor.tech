@@ -32,6 +32,6 @@ export async function POST(req: NextRequest) {
   await prisma.quizAttempt.create({
     data: { quizId, score, total, answers },
   });
-  await bumpActivity(session.user.id, score * 2).catch(() => {});
-  return Response.json({ ok: true });
+  const reward = await bumpActivity(session.user.id, score * 2).catch(() => null);
+  return Response.json({ ok: true, reward });
 }
