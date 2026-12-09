@@ -9,7 +9,7 @@ export async function requireUserId(): Promise<string | null> {
 }
 
 export function unauthorized() {
-  return Response.json({ error: "Sign in to use learning plans." }, { status: 401 });
+  return Response.json({ error: "Sign in to build and save your study plans." }, { status: 401 });
 }
 
 export function notFound(what = "Plan") {
@@ -43,7 +43,7 @@ export function toTopicState(t: PlanTopic): TopicState {
 
 export function limitResponse(what: string) {
   return Response.json(
-    { error: `You've reached today's ${what} limit. It resets at midnight UTC.`, limitReached: true },
+    { error: `That's today's ${what} allowance used. It resets at midnight UTC, and reviews and flashcards you already have still work.`, limitReached: true },
     { status: 429 }
   );
 }

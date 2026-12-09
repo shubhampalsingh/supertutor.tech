@@ -105,7 +105,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
       );
       tracer.record("Quality and Safety", "Check citations against retrieved passages", { passages: passages.map((p) => p.ref) }, checkGrounding(full, passages));
       await tracer.flush();
-      await bumpActivity(userId, 5);
+      await bumpActivity(userId, 5).catch(() => null);
     },
   });
 }

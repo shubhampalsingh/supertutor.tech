@@ -11,6 +11,19 @@ const bodySchema = z.object({
   rating: z.enum(["again", "good", "easy"]),
 });
 
+// Every card due now, across all decks, oldest first: today's review session.
+export async function GET() {
+  const session = await auth();
+  if (!session?.user?.id) return Response.json({ cards: [] });
+  const cards = await prisma.card.findMany({
+    where: { deck: { userId: session.user.id }, due: { lte: new Date() } },
+    orderBy: { due: "asc" },
+    take: 40,
+    select: { id: true, front: true, back: true },
+  });
+  return Response.json({ cards });
+}
+
 // Lightweight SM-2-style spaced repetition.
 export async function POST(req: NextRequest) {
   const session = await auth();
@@ -49,6 +62,6 @@ export async function POST(req: NextRequest) {
     where: { id: card.id },
     data: { ease, interval, due, reps: { increment: 1 } },
   });
-  await bumpActivity(session.user.id, rating === "again" ? 1 : 3).catch(() => {});
-  return Response.json({ ok: true });
+  const reward = await bumpActivity(session.user.id, rating === "again" ? 1 : 3).catch(() => null);
+  return Response.json({ ok: true, reward });
 }

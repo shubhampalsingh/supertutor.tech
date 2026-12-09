@@ -1,16 +1,24 @@
 import Link from "next/link";
 import Image from "next/image";
-import { ChartColumn, GraduationCap, LogOut } from "lucide-react";
+import { CalendarCheck, Flame, GraduationCap, LogOut } from "lucide-react";
+import { prisma } from "@/lib/prisma";
+import { currentStreak } from "@/lib/habits";
 import { auth, signIn, signOut } from "@/lib/auth";
 import { NavLinks } from "@/components/NavLinks";
 
 export async function Nav() {
   const session = await auth();
+  const user = session?.user?.id
+    ? await prisma.user
+        .findUnique({ where: { id: session.user.id }, select: { streak: true, lastActiveAt: true } })
+        .catch(() => null)
+    : null;
+  const streak = user ? currentStreak(user.streak, user.lastActiveAt) : null;
 
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-white/90 backdrop-blur">
       <div className="mx-auto flex h-14 max-w-6xl items-center gap-1 overflow-x-auto whitespace-nowrap px-4 sm:gap-2 sm:px-6">
-        <Link href="/" className="mr-2 flex shrink-0 items-center gap-2 font-semibold tracking-tight sm:mr-4">
+        <Link href={session?.user ? "/dashboard" : "/"} className="mr-2 flex shrink-0 items-center gap-2 font-semibold tracking-tight sm:mr-4">
           <span className="flex h-7 w-7 items-center justify-center rounded-md bg-brand text-white">
             <GraduationCap className="h-4 w-4" aria-hidden />
           </span>
@@ -24,11 +32,18 @@ export async function Nav() {
             <>
               <Link
                 href="/dashboard"
-                aria-label="Progress"
-                className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-ink"
+                aria-label={streak ? `Today. ${streak.days} day streak` : "Today"}
+                title={streak?.studiedToday ? "You've studied today" : "Study today to keep your streak"}
+                className="flex items-center gap-1.5 rounded-md border border-line px-2.5 py-1 text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-ink"
               >
-                <ChartColumn className="h-4 w-4 md:hidden" aria-hidden />
-                <span className="hidden md:inline">Progress</span>
+                <CalendarCheck className="h-4 w-4 md:hidden" aria-hidden />
+                <span className="hidden md:inline">Today</span>
+                {streak && (
+                  <span className="flex items-center gap-0.5 tabular-nums">
+                    <Flame className={`h-3.5 w-3.5 ${streak.studiedToday ? "text-sunny" : "text-slate-400"}`} aria-hidden />
+                    {streak.days}
+                  </span>
+                )}
               </Link>
               {session.user.image && (
                 <Image

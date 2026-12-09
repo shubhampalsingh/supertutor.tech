@@ -190,7 +190,7 @@ export function streamText(
         }
       } catch (e) {
         console.error(`LLM stream failed (${spec.provider}:${spec.model})`, e);
-        controller.enqueue(encoder.encode("\n\nSomething went wrong. Please try again."));
+        controller.enqueue(encoder.encode("\n\nThe answer was cut off. Send your message again to get the rest."));
       } finally {
         controller.close();
         if (full && opts.onDone) await Promise.resolve(opts.onDone(full)).catch(() => {});

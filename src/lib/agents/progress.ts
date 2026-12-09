@@ -85,7 +85,7 @@ export function chooseNextStep(topics: TopicState[], now = new Date()): NextStep
     .filter((t) => t.status === "mastered" && t.nextReviewAt && t.nextReviewAt <= now)
     .sort((a, b) => a.nextReviewAt!.getTime() - b.nextReviewAt!.getTime())[0];
   if (due) {
-    return { kind: "review", topicId: due.id, title: due.title, reason: "It's time to review this so it sticks." };
+    return { kind: "review", topicId: due.id, title: due.title, reason: "A quick review now locks this in for the long term." };
   }
   const struggling = sorted.find((t) => t.status === "revise");
   if (struggling) {
@@ -94,17 +94,17 @@ export function chooseNextStep(topics: TopicState[], now = new Date()): NextStep
       topicId: struggling.id,
       title: struggling.title,
       reason: struggling.weakConcepts.length
-        ? `Let's look again at: ${struggling.weakConcepts.slice(0, 3).join(", ")}.`
-        : "Your last quiz showed this needs another pass.",
+        ? `A fresh explanation of ${struggling.weakConcepts.slice(0, 3).join(", ")}.`
+        : "Your last quiz showed a few gaps. A different explanation usually closes them.",
     };
   }
   const learning = sorted.find((t) => t.status === "learning");
   if (learning) {
-    return { kind: "quiz", topicId: learning.id, title: learning.title, reason: "You've studied this. Check your understanding with a quick quiz." };
+    return { kind: "quiz", topicId: learning.id, title: learning.title, reason: "You've done the lesson. A 5-question quiz shows what stuck." };
   }
   const next = sorted.find((t) => t.status === "todo");
   if (next) {
-    return { kind: "learn", topicId: next.id, title: next.title, reason: next.order === 0 ? "Start your plan here." : "You're ready for the next topic." };
+    return { kind: "learn", topicId: next.id, title: next.title, reason: next.order === 0 ? "Your first topic. Everything else builds on it." : "You've cleared what comes before it, so you're ready." };
   }
-  return { kind: "done", reason: "Every topic is mastered. Reviews will appear here when they're due." };
+  return { kind: "done", reason: "Every topic is mastered. Short reviews will show up here when they're due." };
 }

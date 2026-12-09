@@ -21,7 +21,7 @@ export default function TracePage({ params }: { params: Promise<{ id: string }> 
         if (!res.ok) setError(d.error ?? "Couldn't load agent activity.");
         else setData(d);
       })
-      .catch(() => !cancelled && setError("Connection problem."));
+      .catch(() => !cancelled && setError("Connection dropped. Check your internet and refresh."));
     return () => {
       cancelled = true;
     };

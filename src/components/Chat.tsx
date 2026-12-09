@@ -87,7 +87,7 @@ export function Chat({
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
         setMessages(history);
-        setError(data.error ?? "Something went wrong. Please try again.");
+        setError(data.error ?? "That didn't go through. Try sending it again.");
         return;
       }
 
@@ -106,7 +106,7 @@ export function Chat({
       }
     } catch {
       setMessages(history);
-      setError("Connection lost. Please try again.");
+      setError("Connection dropped. Check your internet and try again.");
     } finally {
       setBusy(false);
     }
@@ -118,7 +118,7 @@ export function Chat({
     try {
       setPendingImage(await encodeImage(file));
     } catch {
-      setError("Couldn't read that image. Try another file.");
+      setError("We couldn't read that image. Try a clearer photo or another file.");
     }
     e.target.value = "";
   }
