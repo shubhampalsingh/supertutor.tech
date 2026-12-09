@@ -3,6 +3,7 @@
 import { use, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ACCEPT_ATTR, MAX_FILE_LABEL, SUPPORTED_LABEL } from "@/lib/uploads";
 import { ArrowRight, Check, ChevronLeft, FileText, Flag, Trash2, Upload, Workflow } from "lucide-react";
 
 type Topic = {
@@ -266,7 +267,7 @@ export default function PlanPage({ params }: { params: Promise<{ id: string }> }
           <div className="card p-5">
             <h2 className="text-sm font-semibold">Study materials</h2>
             <p className="mt-1 text-xs leading-relaxed text-slate-500">
-              Lessons and quizzes cite these. Upload only material you&apos;re permitted to use. PDF, TXT or MD, up to 10 MB.
+              Lessons and quizzes cite these. Upload only material you&apos;re permitted to use. {SUPPORTED_LABEL}, up to {MAX_FILE_LABEL}.
             </p>
             {materials.length > 0 && (
               <ul className="mt-3 divide-y divide-line rounded-lg border border-line">
@@ -294,7 +295,7 @@ export default function PlanPage({ params }: { params: Promise<{ id: string }> }
               <input
                 ref={fileRef}
                 type="file"
-                accept=".pdf,.txt,.md,application/pdf,text/plain,text/markdown"
+                accept={ACCEPT_ATTR}
                 disabled={uploading}
                 onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])}
                 className="sr-only"

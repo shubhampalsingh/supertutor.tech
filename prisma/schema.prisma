@@ -211,7 +211,7 @@ model Material {
   userId    String
   planId    String?
   title     String
-  kind      String // pdf | text
+  kind      String // pdf | docx | text
   chars     Int
   createdAt DateTime @default(now())
 
