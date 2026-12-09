@@ -5,8 +5,6 @@
  */
 import { prisma } from "@/lib/prisma";
 
-export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
-export const ALLOWED_TYPES = ["application/pdf", "text/plain", "text/markdown"] as const;
 const CHUNK_CHARS = 1200;
 const CHUNK_OVERLAP = 200;
 
@@ -55,7 +53,7 @@ export async function indexMaterial(opts: {
   userId: string;
   planId: string | null;
   title: string;
-  kind: "pdf" | "text";
+  kind: "pdf" | "docx" | "text";
   pages: string[];
 }) {
   const chunks = chunkPages(opts.pages.map(clean));

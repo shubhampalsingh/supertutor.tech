@@ -15,6 +15,7 @@ export type LearnerProfile = {
   budget: string;
   hasSyllabus: boolean;
   syllabusChars: number;
+  syllabusDocuments: string[];
 };
 
 const WEEK = 7 * 86_400_000;
@@ -26,6 +27,7 @@ export function buildProfile(input: {
   targetDate: Date | null;
   style: string;
   syllabus?: string;
+  syllabusDocuments?: { title: string; pages: string[] }[];
   now?: Date;
 }): LearnerProfile {
   const now = input.now ?? new Date();
@@ -41,7 +43,10 @@ export function buildProfile(input: {
     budget: weeks
       ? `${weeks} weeks × ${input.hoursPerWeek} h/week ≈ ${totalHours} hours`
       : `${input.hoursPerWeek} h/week, no fixed deadline`,
-    hasSyllabus: Boolean(input.syllabus?.trim()),
-    syllabusChars: input.syllabus?.trim().length ?? 0,
+    hasSyllabus: Boolean(input.syllabus?.trim()) || (input.syllabusDocuments?.length ?? 0) > 0,
+    syllabusChars:
+      (input.syllabus?.trim().length ?? 0) +
+      (input.syllabusDocuments ?? []).reduce((n, d) => n + d.pages.reduce((m, p) => m + p.length, 0), 0),
+    syllabusDocuments: (input.syllabusDocuments ?? []).map((d) => d.title),
   };
 }

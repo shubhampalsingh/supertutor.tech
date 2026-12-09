@@ -5,7 +5,7 @@ A playful AI tutor for students of every age, powered by Claude.
 **Features**
 
 - 🗺️ **Personal learning plan (agentic loop)** — enter a goal, level, weekly hours and target date; the planner builds a roadmap, the tutor teaches each topic from your own uploaded notes with citations, topic quizzes update a mastery estimate, and the orchestrator decides whether you move on, get a different explanation, or revise later.
-- 📚 **Study materials** — upload PDFs, .txt or .md notes. They are validated, split into passages and indexed with Postgres full-text search; lessons and quiz explanations cite them as [S1], [S2]…
+- 📚 **Study materials** — upload PDFs, Word (.docx), .txt or .md notes (up to 4 MB each, under Vercel's 4.5 MB request limit). They are validated, split into passages and indexed with Postgres full-text search; lessons and quiz explanations cite them as [S1], [S2]…
 - 🧩 **Knowledge-gap tracking** — recurring mistakes are tracked per concept and shown on the plan and dashboard, with spaced revision dates.
 - 💬 **AI Chat Tutor** — Socratic, adaptive tutoring that guides students to answers instead of handing them over. Subject modes, streaming responses, saved history for signed-in users.
 - 📸 **Photo Problem Solver** — snap a homework problem, get a numbered step-by-step walkthrough (Claude vision), then ask follow-ups.
@@ -99,6 +99,8 @@ Everything runs as Next.js route handlers. The LLM does language work; applicati
 | Assessment | `src/lib/agents/assessment.ts` (LLM writes questions; `gradeQuiz()` scores in code) |
 | Progress and Revision | `applyAssessment()` / `nextReviewDate()` in `src/lib/agents/progress.ts` |
 | Quality and Safety | grounding rules in `teaching.ts`, citation checks in `assessment.ts`, learner error reports via `api/feedback` |
+
+Syllabus upload: the New plan form also takes up to 5 syllabus, module outcome or lecture note files. Each file is read on its own (`POST /api/materials/extract`, nothing stored), the planner builds topics from the text and tags each topic with the sources it used, and the files are then indexed as the plan's materials so lessons and quizzes cite them. Pasting text still works.
 
 Learning loop: goal → plan → upload materials → lesson (cites sources) → topic quiz → grade → update mastery/weak concepts/review date → next step (advance, re-explain, or revise).
 

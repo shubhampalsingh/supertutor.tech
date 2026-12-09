@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, FileText, Loader2, Upload, X } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
+import { ACCEPT_ATTR, MAX_FILE_BYTES, MAX_FILE_LABEL, MAX_PLAN_DOCS, SUPPORTED_LABEL, detectKind } from "@/lib/uploads";
 
 type PlanRow = {
   id: string;
@@ -14,6 +15,22 @@ type PlanRow = {
   mastered: number;
   nextStep: { kind: string; title?: string; reason: string };
 };
+
+type DocState = {
+  key: string;
+  name: string;
+  status: "reading" | "ready" | "error";
+  error?: string;
+  doc?: { title: string; kind: "pdf" | "docx" | "text"; pages: string[]; truncated: boolean };
+};
+
+function docChars(d: DocState): number {
+  return d.doc ? d.doc.pages.reduce((n, p) => n + p.length, 0) : 0;
+}
+
+function formatChars(n: number): string {
+  return n < 1000 ? `${n} chars` : `${Math.round(n / 1000)}k chars`;
+}
 
 const LEVELS = ["beginner", "some experience", "intermediate", "advanced"] as const;
 const STYLES = ["examples", "analogies", "step-by-step", "concise summaries"] as const;
@@ -29,6 +46,10 @@ export default function PlansPage() {
   const [style, setStyle] = useState<(typeof STYLES)[number]>("examples");
   const [syllabus, setSyllabus] = useState("");
   const [showSyllabus, setShowSyllabus] = useState(false);
+  const [docs, setDocs] = useState<DocState[]>([]);
+  const [dragging, setDragging] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const reading = docs.some((d) => d.status === "reading");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -45,9 +66,49 @@ export default function PlansPage() {
       .catch(() => setPlans([]));
   }, []);
 
+  function addFiles(list: FileList | File[]) {
+    const files = Array.from(list);
+    const room = MAX_PLAN_DOCS - docs.filter((d) => d.status !== "error").length;
+    files.forEach((file, i) => {
+      const key = `${file.name}-${file.size}-${Date.now()}-${i}`;
+      if (i >= room) {
+        setDocs((ds) => [...ds, { key, name: file.name, status: "error", error: `You can attach up to ${MAX_PLAN_DOCS} files.` }]);
+        return;
+      }
+      if (!detectKind(file.name, file.type)) {
+        setDocs((ds) => [...ds, { key, name: file.name, status: "error", error: `Not supported. Use ${SUPPORTED_LABEL}.` }]);
+        return;
+      }
+      if (file.size > MAX_FILE_BYTES) {
+        setDocs((ds) => [...ds, { key, name: file.name, status: "error", error: `Over ${MAX_FILE_LABEL}. Split it or upload a smaller copy.` }]);
+        return;
+      }
+      setDocs((ds) => [...ds, { key, name: file.name, status: "reading" }]);
+      const form = new FormData();
+      form.append("file", file);
+      fetch("/api/materials/extract", { method: "POST", body: form })
+        .then(async (r) => {
+          const d = await r.json().catch(() => ({}));
+          setDocs((ds) =>
+            ds.map((x) =>
+              x.key !== key
+                ? x
+                : r.ok
+                  ? { ...x, status: "ready", doc: d.document }
+                  : { ...x, status: "error", error: d.error ?? "Couldn't read this file." }
+            )
+          );
+        })
+        .catch(() =>
+          setDocs((ds) => ds.map((x) => (x.key === key ? { ...x, status: "error", error: "Upload failed. Try again." } : x)))
+        );
+    });
+    if (fileRef.current) fileRef.current.value = "";
+  }
+
   async function create(e: React.FormEvent) {
     e.preventDefault();
-    if (busy || goal.trim().length < 3) return;
+    if (busy || reading || goal.trim().length < 3) return;
     setBusy(true);
     setError(null);
     try {
@@ -61,6 +122,9 @@ export default function PlansPage() {
           targetDate: targetDate || null,
           style,
           syllabus: syllabus.trim() || undefined,
+          documents: docs.flatMap((d) =>
+            d.status === "ready" && d.doc ? [{ title: d.doc.title, kind: d.doc.kind, pages: d.doc.pages }] : []
+          ),
         }),
       });
       const data = await res.json();
@@ -193,26 +257,93 @@ export default function PlansPage() {
             />
           </label>
         </div>
-        {showSyllabus ? (
-          <label className="block">
-            <span className="text-sm font-medium">Syllabus or learning outcomes (optional)</span>
+        <div>
+          <span className="text-sm font-medium">Syllabus or course material (optional)</span>
+          <p className="mt-0.5 text-xs leading-relaxed text-slate-500">
+            Upload your module syllabus, learning outcomes or lecture notes. The plan follows them, and lessons and
+            quizzes cite them. {SUPPORTED_LABEL}, up to {MAX_FILE_LABEL} each, {MAX_PLAN_DOCS} files at most.
+          </p>
+          <label
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragging(true);
+            }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragging(false);
+              if (e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
+            }}
+            className={`mt-2 flex cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed px-4 py-4 text-center text-sm transition-colors ${
+              dragging ? "border-brand bg-blue-50" : "border-slate-300 hover:border-slate-400 hover:bg-slate-50"
+            }`}
+          >
+            <Upload className="h-4 w-4 text-slate-500" />
+            <span className="font-medium text-slate-700">Upload files</span>
+            <span className="text-xs text-slate-500">or drag them here</span>
+            <input
+              ref={fileRef}
+              type="file"
+              multiple
+              accept={ACCEPT_ATTR}
+              onChange={(e) => e.target.files && addFiles(e.target.files)}
+              className="sr-only"
+            />
+          </label>
+          {docs.length > 0 && (
+            <ul className="mt-2 divide-y divide-line rounded-lg border border-line">
+              {docs.map((d) => (
+                <li key={d.key} className="flex items-start gap-2 px-3 py-2 text-sm">
+                  {d.status === "reading" ? (
+                    <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-slate-400" />
+                  ) : (
+                    <FileText className={`mt-0.5 h-4 w-4 shrink-0 ${d.status === "error" ? "text-bubblegum" : "text-slate-400"}`} />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate">{d.name}</div>
+                    <div className={`text-xs ${d.status === "error" ? "text-bubblegum" : "text-slate-500"}`}>
+                      {d.status === "reading"
+                        ? "Reading…"
+                        : d.status === "error"
+                          ? d.error
+                          : `${formatChars(docChars(d))} read${d.doc?.truncated ? ", long file shortened" : ""}`}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setDocs((ds) => ds.filter((x) => x.key !== d.key))}
+                    aria-label={`Remove ${d.name}`}
+                    className="shrink-0 rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-bubblegum"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {showSyllabus ? (
             <textarea
               value={syllabus}
               onChange={(e) => setSyllabus(e.target.value)}
               rows={5}
               maxLength={20000}
+              aria-label="Syllabus or learning outcomes text"
               placeholder="Paste topic lists, module outcomes or exam objectives"
-              className="input mt-1.5"
+              className="input mt-2"
             />
-          </label>
-        ) : (
-          <button type="button" onClick={() => setShowSyllabus(true)} className="text-sm font-medium text-brand hover:underline">
-            Add a syllabus or learning outcomes
-          </button>
-        )}
+          ) : (
+            <button
+              type="button"
+              onClick={() => setShowSyllabus(true)}
+              className="mt-2 text-sm font-medium text-brand hover:underline"
+            >
+              Or paste text
+            </button>
+          )}
+        </div>
         {error && <p className="text-sm text-bubblegum">{error}</p>}
-        <button disabled={busy || goal.trim().length < 3} className="btn-primary w-full py-2.5">
-          {busy ? "Building your plan… this takes about 30 seconds" : "Create plan"}
+        <button disabled={busy || reading || goal.trim().length < 3} className="btn-primary w-full py-2.5">
+          {busy ? "Building your plan… this takes about 30 seconds" : reading ? "Reading files…" : "Create plan"}
         </button>
       </form>
 
