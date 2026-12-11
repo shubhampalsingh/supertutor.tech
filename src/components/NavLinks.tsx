@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpenCheck, Camera, Layers, ListChecks, MessagesSquare } from "lucide-react";
+import { BookOpenCheck, Camera, History, Layers, ListChecks, MessagesSquare } from "lucide-react";
 
 const LINKS = [
   { href: "/plan", label: "Study plans", icon: BookOpenCheck },
@@ -10,6 +10,7 @@ const LINKS = [
   { href: "/solve", label: "Solve", icon: Camera },
   { href: "/quiz", label: "Practice", icon: ListChecks },
   { href: "/flashcards", label: "Flashcards", icon: Layers },
+  { href: "/history", label: "History", icon: History },
 ];
 
 export function NavLinks() {
