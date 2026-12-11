@@ -203,9 +203,28 @@ model PlanTopic {
   nextReviewAt  DateTime?
   lastStudiedAt DateTime?
 
-  plan LearningPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  plan    LearningPlan  @relation(fields: [planId], references: [id], onDelete: Cascade)
+  lessons TopicLesson[]
 
   @@index([planId, order])
+}
+
+// A generated lesson (or re-explanation) saved so revisiting a topic shows it
+// again instead of regenerating it. Follow-up questions and answers asked
+// under the lesson are kept in `messages` so the whole conversation returns.
+model TopicLesson {
+  id        String   @id @default(cuid())
+  topicId   String
+  mode      String // lesson | reteach
+  content   String   @db.Text // the lesson itself
+  sources   Json     @default("[]") // passages cited by the lesson
+  messages  Json     @default("[]") // follow-ups: {role, content, sources?}[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  topic PlanTopic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@index([topicId, mode, createdAt])
 }
 
 model Material {
